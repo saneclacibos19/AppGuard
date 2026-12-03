@@ -226,8 +226,10 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             StatusLine("No identity seed yet; save the policy once to create one.", Tone.WARN)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text("VPN", style = MaterialTheme.typography.titleSmall)
+                }
+            }
+            item {
+                SectionCard(Category.VPN_VISIBILITY.label, icon = AppIcons.forCategory(Category.VPN_VISIBILITY)) {
                     FeatureStatus(Feature.VPN_VISIBILITY, hooks)
                     ModeSelector(vpnOptions, if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->
                         update { it.copy(vpnVisibility = it.vpnVisibility.copy(mode = mode)) }
@@ -247,7 +249,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(client.label.ifBlank { client.packageName }, style = MaterialTheme.typography.bodyLarge)
-                                    Text(ports.ifBlank { "No ports confirmed" }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                                    Text(ports.ifBlank { "Hidden from this app; no local ports" }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                                 }
                                 if (editable) IconButton(onClick = {
                                     update { p ->
@@ -560,7 +562,7 @@ private val clipboardOptions = listOf(
 )
 private val vpnOptions = listOf(
     ModeOption(Mode.DEFAULT, "Default", "Do not modify VPN information."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Limit supported VPN status checks. Does not block local ports or change routing."),
+    ModeOption(Mode.RESTRICT, "Restrict", "Report an ordinary network, hide the clients chosen below, and block their local ports. Routing is unchanged."),
 )
 private val networkOptions = listOf(
     ModeOption(Mode.DEFAULT, "Default", "Use the network default from Settings (Allow unless changed)."),

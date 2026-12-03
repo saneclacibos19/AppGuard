@@ -38,6 +38,11 @@ object AppIcons {
         "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12L21,5l-9,-4zM10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9l-8,8z",
     )
     val Shield = icon("Shield", "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12L21,5l-9,-4z")
+    /** Shield with a keyhole: VPN and proxy clients. Same 24dp filled style as the other categories. */
+    val Vpn = icon(
+        "Vpn",
+        "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12L21,5l-9,-4zM12,6c1.66,0 3,1.34 3,3 0,1.14 -0.64,2.13 -1.58,2.64L14,16h-4l0.58,-4.36C9.64,11.13 9,10.14 9,9c0,-1.66 1.34,-3 3,-3z",
+    )
     val Pause = icon("Pause", "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z")
     val Code = icon(
         "Code",
@@ -51,7 +56,7 @@ object AppIcons {
     fun forCategory(c: Category): ImageVector = when (c) {
         Category.LOCATION -> Icons.Filled.LocationOn
         Category.NETWORK -> Wifi
-        Category.VPN_VISIBILITY -> Shield
+        Category.VPN_VISIBILITY -> Vpn
         Category.TELEPHONY -> SimCard
         Category.IDENTIFIERS -> Icons.Filled.Face
         Category.CONTACTS -> Icons.Filled.Person
