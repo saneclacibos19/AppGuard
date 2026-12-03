@@ -9,7 +9,7 @@ there. Anything that does not go through those methods in that process is not af
 - **Requires scope.** A policy only applies if the app is also in AppGuard's LSPosed/Vector scope.
 - **Start-up evaluation.** Hooks are installed only if the app has an enabled policy when its process starts. After enabling a policy for the first time, restart the app.
 - **Detectability.** Hooking frameworks and AppGuard's presence can be detected by determined apps. AppGuard is a privacy tool, not an anti-detection tool.
-- **Audit delivery.** Hooked processes send audit batches as an explicit broadcast and nothing is granted, so a scoped app does not learn that AppGuard is installed through package visibility. The receiver stores an event only when the sending uid owns that package and the package has an enabled policy. Sender identity comes from `BroadcastReceiver.getSentFromUid()`, available from Android 14; on Android 10-13 batches are dropped and the audit log stays empty.
+- **Audit delivery.** Hooked processes send audit batches as an explicit broadcast and nothing is granted, so a scoped app does not learn that AppGuard is installed through package visibility. The receiver checks the sending uid and the packages it owns before it decodes the payload, stores an event only for a package that has an enabled policy, and writes to the database on a worker thread because a broadcast arrives on the main thread. Sender identity comes from `BroadcastReceiver.getSentFromUid()`, which exists from Android 14, so AppGuard needs Android 14 or newer (`minSdk` 34).
 
 ## Android ID
 

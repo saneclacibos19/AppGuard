@@ -23,8 +23,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * Hooked threads only touch an in-memory map: identical events are coalesced into a counter and
  * the map is bounded, so recording never blocks or allocates without limit. A single daemon thread
- * wakes only when there is something to send, waits [FLUSH_DELAY_MS] to batch, then makes one
- * provider call. Events are dropped (and counted) rather than ever slowing the app down.
+ * wakes only when there is something to send, waits [FLUSH_DELAY_MS] to batch, then sends one
+ * explicit broadcast. Events are dropped (and counted) rather than ever slowing the app down.
  */
 internal class AuditClient(private val packageName: String) {
 
@@ -133,6 +133,8 @@ internal class AuditClient(private val packageName: String) {
             )
         }
         if (batch.isEmpty()) return
+        // Sender identity exists only from Android 14; older releases would drop every batch.
+        if (Build.VERSION.SDK_INT < 34) return
 
         val app = AndroidAppHelper.currentApplication()
         if (app == null) {
@@ -141,19 +143,14 @@ internal class AuditClient(private val packageName: String) {
             kick.offer(Unit)
             return
         }
-        // Android 14 only tells the receiver who sent a broadcast when the sender asks for it.
-        val options = if (Build.VERSION.SDK_INT >= 34) {
-            BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
-        } else {
-            null
-        }
+        val options = BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
         for (chunk in batch.chunked(AuditCodec.MAX_BATCH)) {
             try {
                 val intent = Intent()
                     .setClassName(BuildConfig.APPLICATION_ID, AuditReceiver::class.java.name)
                     .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
                     .putExtra(EXTRA_EVENTS, AuditCodec.encodeBatch(chunk))
-                if (options == null) app.sendBroadcast(intent) else app.sendBroadcast(intent, null, options)
+                app.sendBroadcast(intent, null, options)
             } catch (t: Throwable) {
                 if (!deliveryProblemLogged) {
                     deliveryProblemLogged = true

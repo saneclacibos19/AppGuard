@@ -131,6 +131,32 @@ class ProbeActivity : Activity() {
                     })
                 }.start()
             }
+            // Sends audit events for a package this app does not own: the receiver must reject them.
+            "audit_spoof" -> {
+                val target = intent?.getStringExtra("target") ?: "com.yourvpndead"
+                val component = intent?.getStringExtra("component") ?: "io.github.imkamaran.appguard.preview"
+                val receiver = intent?.getStringExtra("receiver") ?: "io.github.imkamaran.appguard.audit.AuditReceiver"
+                val payload = "[" + "{" +
+                    "\"timestamp\":" + System.currentTimeMillis() + "," +
+                    "\"packageName\":\"$target\"," +
+                    "\"pid\":1," +
+                    "\"category\":\"VPN_VISIBILITY\"," +
+                    "\"api\":\"forged\"," +
+                    "\"policy\":\"RESTRICT\"," +
+                    "\"action\":\"RESTRICTED\"," +
+                    "\"outcome\":\"SUCCEEDED\"," +
+                    "\"detail\":\"forged\"," +
+                    "\"count\":1}" + "]"
+                report("audit_spoof", guard {
+                    if (Build.VERSION.SDK_INT < 34) return@guard "needs API 34"
+                    val options = android.app.BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
+                    val sent = Intent()
+                        .setClassName(component, receiver)
+                        .putExtra("events", payload)
+                    sendBroadcast(sent, null, options)
+                    "sent target=$target"
+                })
+            }
             // Package visibility: without the old URI grant AppGuard must not be listed here.
             "packages" -> report("packages", guard {
                 val names = packageManager.getInstalledPackages(0).map { it.packageName }

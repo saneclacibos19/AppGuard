@@ -62,6 +62,8 @@ Only *target* has a policy. Config is installed with `tools/verify/setcfg.sh`, a
 | 33 | Phone Restrict | telephony Restrict | no SIM info | empty operator/country, carrier id -1, number null, 0 subscriptions | ✅ |
 | 34 | Phone Simulate | `vodafone_uk` | Vodafone UK, number hidden | 23415 / Vodafone UK / gb; number null | ✅ |
 | 35 | **Negative:** control app with Allow policy | any | real values | identical to baseline in every run | ✅ |
+| 36 | Audit sender check | probe app sends forged events for `com.yourvpndead`, a package it does not own | rejected, no row in the store | `dropped uid=10339 events=1 own=[io.github.imkamaran.agprobe]`; 0 forged rows in `audit.db` | ✅ |
+| 37 | Audit write off the main thread | the same batches | stored by a worker thread | `stored uid=10339 accepted=11 thread=AppGuard-audit-store` (main thread id 12958, writer 13099) | ✅ |
 
 Found and fixed during verification: on Android 11+ the audit provider was invisible to hooked apps (`Unknown authority`). It was replaced by an explicit broadcast authenticated with `BroadcastReceiver.getSentFromUid()`, so audit delivery no longer requires any permission or URI grant and scoped apps do not see AppGuard in their package list.
 

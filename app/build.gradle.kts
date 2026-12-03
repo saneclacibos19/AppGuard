@@ -19,7 +19,8 @@ android {
         // Hooked processes locate the shared preferences through BuildConfig.APPLICATION_ID, so a
         // renamed build (preview) stays self-consistent without changing PolicySchema.MODULE_PACKAGE.
         applicationId = "io.github.imkamaran.appguard"
-        minSdk = 29
+        // Audit sender identity exists only from Android 14 (see AuditReceiver).
+        minSdk = 34
         targetSdk = 34
         versionCode = 5
         versionName = "0.5.1"

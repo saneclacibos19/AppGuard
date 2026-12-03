@@ -119,7 +119,8 @@ All versions are pinned in `gradle/libs.versions.toml`.
 | Policy page: *No report from this app yet* | App not in module scope, or not restarted since the policy was enabled. |
 | Framework log: `cannot read …policies.xml` | Open AppGuard once while the module is active so it publishes the configuration. |
 | Framework log: `no policy applied …: corrupt policy record / unsupported schema N` | Stored data is invalid or newer than the module; the app runs unmodified. Re-save the policy in AppGuard or update the module. |
-| Framework log: `cannot deliver audit events …` | The scoped app could not broadcast to AppGuard, or it runs on Android 10-13, where the sender cannot be authenticated and audit batches are dropped. Open AppGuard once and check Settings → Compatibility diagnostics. |
+| Framework log: `cannot deliver audit events …` | The scoped app could not broadcast to AppGuard. Open AppGuard once and check Settings → Compatibility diagnostics. |
+| Log: `dropped uid=… events=… own=…` | The receiver rejected a batch: the sending uid does not own the claimed package, or the package has no enabled policy. One line per rejected batch, nothing is written. |
 | An app misbehaves | Switch its policy off, or use the kill switch on Home. As a last resort, disable the module in the manager. |
 | Policy page: *CRASH_GUARD … policy suspended* | The app crashed 3 times right after start with this policy. Change or re-save the policy to try again. |
 
