@@ -138,6 +138,8 @@ class ProbeActivity : Activity() {
                 val cm = getSystemService(ConnectivityManager::class.java)
                 val caps = cm.getNetworkCapabilities(cm.activeNetwork)
                 "vpn=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)} " +
+                    "notVpn=${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)} " +
+                    "transportInfo=${caps?.transportInfo?.javaClass?.simpleName} " +
                     "wifi=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)} " +
                     "cellular=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)}"
             })

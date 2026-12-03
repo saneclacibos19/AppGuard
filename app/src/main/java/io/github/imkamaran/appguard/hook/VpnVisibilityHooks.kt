@@ -11,6 +11,19 @@ import io.github.imkamaran.appguard.policy.Outcome
 
 internal object VpnVisibilityHooks {
     private const val API = "NetworkCapabilities.hasTransport"
+    private const val CAPABILITIES_API = "NetworkCapabilities.getTransportInfo/hasCapability"
+
+    /** Bit [NetworkCapabilities.TRANSPORT_VPN] in the hidden transport bitmask. */
+    private val TRANSPORT_TYPES = runCatching {
+        NetworkCapabilities::class.java.getDeclaredField("mTransportTypes").apply { isAccessible = true }
+    }.getOrNull()
+
+    private fun isVpnNetwork(capabilities: Any): Boolean {
+        val types = TRANSPORT_TYPES ?: return false
+        return runCatching {
+            types.getLong(capabilities) and (1L shl NetworkCapabilities.TRANSPORT_VPN) != 0L
+        }.getOrDefault(false)
+    }
 
     fun install(rt: HookRuntime): String {
         val method = NetworkCapabilities::class.java.getDeclaredMethod("hasTransport", Int::class.javaPrimitiveType)
@@ -50,6 +63,35 @@ internal object VpnVisibilityHooks {
                     }
                 })
         }
-        return if (status.isSuccess) "hooked: $API, $interfaceApi" else "hooked: $API only; interface hook unavailable"
+        val capabilities = runCatching {
+            XposedBridge.hookMethod(NetworkCapabilities::class.java.getDeclaredMethod("getTransportInfo"),
+                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                    override val hasAfter = true
+                    override fun accepts(param: MethodHookParam) = false
+
+                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
+                        if (param.result == null || !isVpnNetwork(param.thisObject)) return
+                        runtime.record(policy, Category.VPN_VISIBILITY, CAPABILITIES_API, Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED)
+                        param.result = null
+                    }
+                })
+            XposedBridge.hookMethod(
+                NetworkCapabilities::class.java.getDeclaredMethod("hasCapability", Int::class.javaPrimitiveType),
+                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                    override val hasAfter = true
+                    override fun accepts(param: MethodHookParam) = false
+
+                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable() || param.result == true) return
+                        if (param.args[0] != NetworkCapabilities.NET_CAPABILITY_NOT_VPN || !isVpnNetwork(param.thisObject)) return
+                        runtime.record(policy, Category.VPN_VISIBILITY, CAPABILITIES_API, Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED)
+                        // The app sees an ordinary network; the VPN transport itself stays hidden by the other hooks.
+                        param.result = true
+                    }
+                })
+        }
+        val hooked = listOf(status.isSuccess, capabilities.isSuccess).count { it }
+        return if (hooked == 2) "hooked: $API, $interfaceApi, $CAPABILITIES_API" else "hooked: $API only; some optional hooks unavailable"
     }
 }
