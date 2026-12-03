@@ -128,10 +128,11 @@ enum class Feature(
             "NetworkInterface.getNetworkInterfaces()",
             "ConnectivityManager capabilities copies",
             "PackageManager queries for the selected clients",
+            "LinkProperties.getDnsServers (private resolvers)",
             "root firewall on selected loopback ports",
         ),
         listOf(
-            "Restrict reports an ordinary network: no VPN transport, NOT_VPN present, no VpnTransportInfo, and selected clients are hidden from package queries. It also hides conventional tun-number interfaces and rejects this app's traffic to the confirmed loopback ports of the clients selected below.",
+            "Restrict reports an ordinary network: no VPN transport, NOT_VPN present, no VpnTransportInfo, selected clients are hidden from package queries, and DNS servers inside private ranges are replaced with public ones. It also hides conventional tun-number interfaces and rejects this app's traffic to the confirmed loopback ports of the clients selected below.",
             "Routing, VPN state, direct interface lookups, DNS, other SDK and native signals, and server-side observations are unchanged. Port blocking needs root and applies to newly opened connections.",
         ),
     ),

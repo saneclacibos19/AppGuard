@@ -108,7 +108,9 @@ fun VpnClientPickerDialog(
                             LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
                         endpoints == null -> Text("Could not check local ports. Go back and try again.", color = MaterialTheme.colorScheme.error)
-                        endpoints.isEmpty() -> Text("No local ports found. Start the client, then go back and try again.")
+                        endpoints.isEmpty() -> Text(
+                            "No local ports found. This client can still be hidden from the app: it will not appear in its package list.",
+                        )
                         else -> {
                             Text("Select the local ports to block for this app.")
                             LazyColumn(Modifier.heightIn(max = 240.dp)) {
@@ -133,8 +135,13 @@ fun VpnClientPickerDialog(
             }
         },
         confirmButton = {
-            if (current == null) TextButton(onClick = onDismiss) { Text("Cancel") }
-            else TextButton(enabled = checked.isNotEmpty(), onClick = { onConfirm(current, checked) }) { Text("Confirm ports") }
+            val target = current
+            when {
+                target == null -> TextButton(onClick = onDismiss) { Text("Cancel") }
+                discovered?.getOrNull()?.isEmpty() == true ->
+                    TextButton(onClick = { onConfirm(target, emptySet()) }) { Text("Hide without ports") }
+                else -> TextButton(enabled = checked.isNotEmpty(), onClick = { onConfirm(target, checked) }) { Text("Confirm ports") }
+            }
         },
         dismissButton = {
             if (current != null) TextButton(onClick = {

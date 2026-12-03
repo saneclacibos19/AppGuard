@@ -48,6 +48,17 @@ internal object VpnVisibilityHooks {
 
     private val VPN_INTERFACE = Regex("^(tun|wg)\\d*(:\\d+)?$")
 
+    /** A private, loopback, link-local or carrier-grade NAT address: a common "inside the tunnel" hint. */
+    private fun isPrivateAddress(address: java.net.InetAddress): Boolean {
+        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress) return true
+        val bytes = address.address
+        return bytes.size == 4 && bytes[0] == 100.toByte() && (bytes[1].toInt() and 0xC0) == 64
+    }
+
+    private fun publicDns(): List<java.net.InetAddress> = runCatching {
+        listOf(java.net.InetAddress.getByName("1.1.1.1"), java.net.InetAddress.getByName("1.0.0.1"))
+    }.getOrDefault(emptyList())
+
     fun install(rt: HookRuntime): String {
         val method = NetworkCapabilities::class.java.getDeclaredMethod("hasTransport", Int::class.javaPrimitiveType)
         XposedBridge.hookMethod(method, object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
@@ -145,7 +156,25 @@ internal object VpnVisibilityHooks {
                     }
                 })
         }
-        val hooked = listOf(status.isSuccess, capabilities.isSuccess, copies.isSuccess).count { it }
-        return if (hooked == 3) "hooked: $API, $interfaceApi, $CAPABILITIES_API, copies" else "hooked: $API; ${hooked - 1}/2 optional hook groups"
+        val dns = runCatching {
+            XposedBridge.hookMethod(android.net.LinkProperties::class.java.getDeclaredMethod("getDnsServers"),
+                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                    override val hasAfter = true
+                    override fun accepts(param: MethodHookParam) = false
+
+                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
+                        @Suppress("UNCHECKED_CAST")
+                        val servers = param.result as? List<java.net.InetAddress> ?: return
+                        if (servers.none(::isPrivateAddress)) return
+                        val kept = servers.filterNot(::isPrivateAddress).ifEmpty { publicDns() }
+                        if (kept.isEmpty()) return
+                        runtime.record(policy, Category.VPN_VISIBILITY, "LinkProperties.getDnsServers", Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED)
+                        param.result = kept
+                    }
+                })
+        }
+        val hooked = listOf(status.isSuccess, capabilities.isSuccess, copies.isSuccess, dns.isSuccess).count { it }
+        return if (hooked == 4) "hooked: $API, $interfaceApi, $CAPABILITIES_API, copies, dns" else "hooked: $API; ${hooked - 1}/3 optional hook groups"
     }
 }
