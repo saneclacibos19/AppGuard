@@ -56,7 +56,7 @@ there. Anything that does not go through those methods in that process is not af
 ## VPN visibility
 
 - Network → VPN → Default leaves VPN status unchanged. Restrict masks `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` and filters conventional `tun`-number names from `NetworkInterface.getNetworkInterfaces()` in the selected app process.
-- Selected VPN or proxy clients are listed under the same section. Their confirmed loopback ports are rejected for the selected app through root firewall rules; the client itself and other apps keep working. Ports are only blocked where the user confirmed them, root is required, and the rules cover TCP.
+- Selected VPN or proxy clients are listed under the same section. Their confirmed loopback ports are rejected for the selected app through root firewall rules; the client itself and other apps keep working. Ports are only blocked where the user confirmed them, root is required, and the rules cover TCP and UDP. Discovery maps listeners bound to every address onto loopback, so blocking applies to `127.0.0.1` and `::1` only.
 - The clients selected for a policy are also hidden from that app's package queries; every other app still sees them.
 - It does not change routing or hide other indicators such as network capabilities, interface details, DNS, and the public exit IP. It is not a guarantee against VPN detection.
 

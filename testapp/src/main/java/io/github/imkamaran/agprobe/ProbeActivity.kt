@@ -131,6 +131,43 @@ class ProbeActivity : Activity() {
                     })
                 }.start()
             }
+            // Loopback UDP: the listening side proves discovery, the sending side proves the rule.
+            "udp_listen" -> {
+                val port = intent?.getIntExtra("port", 56401) ?: 56401
+                Thread {
+                    runCatching {
+                        val socket = java.net.DatagramSocket(null)
+                        socket.reuseAddress = true
+                        socket.bind(java.net.InetSocketAddress("127.0.0.1", port))
+                        report("udp_listen", "listening:$port")
+                        while (true) {
+                            val packet = java.net.DatagramPacket(ByteArray(64), 64)
+                            socket.receive(packet)
+                            report("udp_received", "from=${packet.socketAddress} bytes=${packet.length}")
+                        }
+                    }.onFailure { report("udp_listen", "failed:${it.javaClass.simpleName}:${it.message}") }
+                }.start()
+            }
+            "udp_probe" -> {
+                val port = intent?.getIntExtra("port", 56401) ?: 56401
+                Thread {
+                    report("udp_probe", guard {
+                        java.net.DatagramSocket().use { socket ->
+                            socket.soTimeout = 1500
+                            socket.connect(java.net.InetSocketAddress("127.0.0.1", port))
+                            socket.send(java.net.DatagramPacket(ByteArray(4), 4))
+                            try {
+                                socket.receive(java.net.DatagramPacket(ByteArray(64), 64))
+                                "answered:$port"
+                            } catch (_: java.net.PortUnreachableException) {
+                                "refused:$port"
+                            } catch (_: java.net.SocketTimeoutException) {
+                                "silent:$port"
+                            }
+                        }
+                    })
+                }.start()
+            }
             // Reads hidden fields, which ignores getters: proves returned instances are sanitized too.
             "vpn_deep" -> report("vpn_deep", guard {
                 val cm = getSystemService(ConnectivityManager::class.java)

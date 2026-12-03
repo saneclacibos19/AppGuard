@@ -19,6 +19,24 @@ class VpnLoopbackFirewallTest {
         )
     }
 
+    /** WireGuard and Amnezia tunnels listen on UDP and usually bind every address, not loopback only. */
+    @Test
+    fun parserMapsUdpAndWildcardListenersToLoopback() {
+        val output = """
+            State Recv-Q Send-Q Local Address:Port Peer Address:Port
+            UNCONN 0 0 0.0.0.0:56401 0.0.0.0:* uid:10292
+            UNCONN 0 0 *:56401 *:* uid:10292
+            UNCONN 0 0 *:53317 *:* uid:10400
+        """.trimIndent()
+        assertEquals(
+            setOf(
+                LoopbackEndpoint("127.0.0.1", 56401),
+                LoopbackEndpoint("::1", 56401),
+            ),
+            VpnLoopbackFirewall.parseListeners(output, 10292),
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun endpointRejectsNonLoopbackAddresses() {
         LoopbackEndpoint("10.0.0.1", 80)

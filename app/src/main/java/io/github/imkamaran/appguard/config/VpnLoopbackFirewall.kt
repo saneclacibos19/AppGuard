@@ -22,10 +22,16 @@ data class LoopbackEndpoint(val address: String, val port: Int) {
 internal object VpnLoopbackFirewall {
     private val lock = Mutex()
     private val uidField = Regex("(?:^|\\s)uid:([0-9]+)(?=\\s|$)")
+    /** Both protocols are blocked per endpoint, so one rule pair covers TCP proxies and WireGuard tunnels. */
+    private val PROTOCOLS = setOf("tcp", "udp")
+    private val SOCKET_STATES = setOf("LISTEN", "UNCONN")
+    private val WILDCARD_HOSTS = setOf("0.0.0.0", "::", "*")
+    private val LOOPBACK = listOf("127.0.0.1", "::1")
 
     suspend fun discover(clientUid: Int): Result<Set<LoopbackEndpoint>> = run {
         appUid(clientUid)
-        parseListeners(root("ss -ltn -e"), clientUid)
+        val tcp = parseListeners(root("ss -ltn -e"), clientUid)
+        tcp + parseListeners(root("ss -lun -e"), clientUid)
     }
 
     /** Replaces this UID's rules, including matches for packets of already-established TCP flows. */
@@ -81,14 +87,18 @@ internal object VpnLoopbackFirewall {
         while (lines.hasNext()) {
             val line = lines.next().trim()
             val columns = line.split(Regex("\\s+"), limit = 6)
-            if (columns.size < 5 || columns[0] != "LISTEN") continue
+            if (columns.size < 5 || columns[0] !in SOCKET_STATES) continue
             val owner = uidField.find(line)?.groupValues?.get(1)?.toIntOrNull() ?: continue
             if (owner != uid) continue
             val local = columns[3]
             val port = local.substringAfterLast(':', "").toIntOrNull() ?: continue
-            val address = local.substringBeforeLast(':').removeSurrounding("[", "]")
-            val endpoint = try { LoopbackEndpoint(address, port) } catch (_: IllegalArgumentException) { continue }
-            add(endpoint)
+            // A wildcard listener is reachable on loopback too, which is the address the rules target.
+            val host = local.substringBeforeLast(':').removeSurrounding("[", "]").substringBefore('%')
+            val addresses = if (host in WILDCARD_HOSTS) LOOPBACK else listOf(host)
+            for (address in addresses) {
+                val endpoint = try { LoopbackEndpoint(address, port) } catch (_: IllegalArgumentException) { continue }
+                add(endpoint)
+            }
         }
     }
 
@@ -100,32 +110,43 @@ internal object VpnLoopbackFirewall {
         lock.withLock { runCatching(block) }
     }
 
-    private data class Snapshot(val exists: Boolean, val endpoints: Set<LoopbackEndpoint>)
+    private data class Snapshot(val exists: Boolean, val endpoints: Set<LoopbackEndpoint>, val complete: Boolean)
 
     private class Table(private val tool: String, uid: Int) {
         private val chain = "AGVPN_$uid"
         private val jump = "-o lo -m owner --uid-owner $uid -j $chain"
         private val ipv6 = tool == "ip6tables"
-        private val reject = "-j REJECT --reject-with tcp-reset"
+
+        private fun reject(protocol: String): String = when {
+            protocol == "tcp" -> "tcp-reset"
+            ipv6 -> "icmp6-port-unreachable"
+            else -> "icmp-port-unreachable"
+        }
 
         fun snapshot(): Snapshot {
             val rules = root("$tool -w 5 -S").lineSequence().map(String::trim).toList()
             val references = rules.filter { it.endsWith(" -j $chain") || it.endsWith(" -g $chain") }
             val exists = "-N $chain" in rules
             check(references == if (exists) listOf("-A OUTPUT $jump") else emptyList()) { "Unexpected firewall chain references: $chain" }
-            val endpoints = rules.filter { it.startsWith("-A $chain ") }.map { rule ->
+            val parsed = rules.filter { it.startsWith("-A $chain ") }.map { rule ->
                 val match = CHECK_RULE.matchEntire(rule.removePrefix("-A $chain ")) ?: error("Unexpected rule in $chain")
-                val (address, prefix, port) = match.destructured
+                val (address, prefix, protocol, port, target) = match.destructured
                 val endpoint = LoopbackEndpoint(address, port.toInt())
                 check((endpoint.address == "::1") == ipv6 && prefix == if (ipv6) "128" else "32")
-                endpoint
-            }.toSet()
-            check(!exists || endpoints.isNotEmpty()) { "Unexpected empty firewall chain: $chain" }
-            return Snapshot(exists, endpoints)
+                check(target == reject(protocol)) { "Unexpected reject target in $chain" }
+                endpoint to protocol
+            }
+            val byEndpoint = parsed.groupBy({ it.first }, { it.second })
+            check(!exists || byEndpoint.isNotEmpty()) { "Unexpected empty firewall chain: $chain" }
+            return Snapshot(
+                exists = exists,
+                endpoints = byEndpoint.keys,
+                complete = byEndpoint.values.all { it.size == PROTOCOLS.size && it.toSet() == PROTOCOLS },
+            )
         }
 
         fun replace(before: Snapshot, endpoints: Set<LoopbackEndpoint>) {
-            if (before.endpoints == endpoints) return
+            if (before.endpoints == endpoints && before.complete) return
             val transaction = buildString {
                 appendLine("*filter")
                 if (before.exists) {
@@ -136,7 +157,9 @@ internal object VpnLoopbackFirewall {
                 if (endpoints.isNotEmpty()) {
                     appendLine("-N $chain")
                     for (endpoint in endpoints.sortedWith(compareBy({ it.address }, { it.port }))) {
-                        appendLine("-A $chain -d ${endpoint.address} -p tcp -m tcp --dport ${endpoint.port} $reject")
+                        for (protocol in PROTOCOLS) {
+                            appendLine("-A $chain -d ${endpoint.address} -p $protocol -m $protocol --dport ${endpoint.port} -j REJECT --reject-with ${reject(protocol)}")
+                        }
                     }
                     appendLine("-I OUTPUT 1 $jump")
                 }
@@ -147,7 +170,8 @@ internal object VpnLoopbackFirewall {
         }
     }
 
-    private val CHECK_RULE = Regex("-d ([0-9a-f:.]+)/(32|128) -p tcp -m tcp --dport ([0-9]+) -j REJECT --reject-with tcp-reset")
+    private val CHECK_RULE =
+        Regex("-d ([0-9a-f:.]+)/(32|128) -p (tcp|udp) -m \\3 --dport ([0-9]+) -j REJECT --reject-with (\\S+)")
 
     private fun root(command: String): String {
         val process = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
