@@ -93,7 +93,9 @@ internal object VpnLoopbackFirewall {
             val local = columns[3]
             val port = local.substringAfterLast(':', "").toIntOrNull() ?: continue
             // A wildcard listener is reachable on loopback too, which is the address the rules target.
+            // Java sockets bound to 127.0.0.1 show up as IPv4-mapped IPv6 ([::ffff:127.0.0.1]).
             val host = local.substringBeforeLast(':').removeSurrounding("[", "]").substringBefore('%')
+                .removePrefix("::ffff:")
             val addresses = if (host in WILDCARD_HOSTS) LOOPBACK else listOf(host)
             for (address in addresses) {
                 val endpoint = try { LoopbackEndpoint(address, port) } catch (_: IllegalArgumentException) { continue }

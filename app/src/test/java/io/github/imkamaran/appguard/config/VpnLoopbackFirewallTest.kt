@@ -37,6 +37,19 @@ class VpnLoopbackFirewallTest {
         )
     }
 
+    /** A Java socket bound to 127.0.0.1 is reported by ss as an IPv4-mapped IPv6 address. */
+    @Test
+    fun parserAcceptsIpv4MappedLoopback() {
+        val output = """
+            State Recv-Q Send-Q Local Address:Port Peer Address:Port
+            UNCONN 0 0 [::ffff:127.0.0.1]:56401 *:* users:(("Thread-3",pid=22505,fd=44)) uid:10339
+        """.trimIndent()
+        assertEquals(
+            setOf(LoopbackEndpoint("127.0.0.1", 56401)),
+            VpnLoopbackFirewall.parseListeners(output, 10339),
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun endpointRejectsNonLoopbackAddresses() {
         LoopbackEndpoint("10.0.0.1", 80)
