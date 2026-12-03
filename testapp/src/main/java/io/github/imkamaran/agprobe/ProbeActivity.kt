@@ -15,6 +15,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -118,6 +119,13 @@ class ProbeActivity : Activity() {
             "sensors_cached" -> registerAccel(getSystemService(SensorManager::class.java), cachedAccel, "sensors.cached_accel")
             "privacy" -> listOf("wifi", "contacts", "calllog", "calendar", "phone").forEach { run(it) }
             "wifi" -> wifi()
+            "vpn_visibility" -> report("vpn_visibility", guard {
+                val cm = getSystemService(ConnectivityManager::class.java)
+                val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                "vpn=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)} " +
+                    "wifi=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)} " +
+                    "cellular=${caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)}"
+            })
             "contacts" -> queryProbe("contacts", ContactsContract.Contacts.CONTENT_URI, arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME))
             "calllog" -> queryProbe("calllog", CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER))
             "calendar" -> queryProbe("calendar", CalendarContract.Events.CONTENT_URI, arrayOf(CalendarContract.Events._ID, CalendarContract.Events.TITLE))

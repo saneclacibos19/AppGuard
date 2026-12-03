@@ -51,6 +51,7 @@ object AppIcons {
     fun forCategory(c: Category): ImageVector = when (c) {
         Category.LOCATION -> Icons.Filled.LocationOn
         Category.NETWORK -> Wifi
+        Category.VPN_VISIBILITY -> Shield
         Category.TELEPHONY -> SimCard
         Category.IDENTIFIERS -> Icons.Filled.Face
         Category.CONTACTS -> Icons.Filled.Person

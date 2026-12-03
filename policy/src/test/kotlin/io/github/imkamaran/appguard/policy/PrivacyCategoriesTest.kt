@@ -18,6 +18,28 @@ class PrivacyCategoriesTest {
         AppPolicy(pkg, enabled = true, identifiers = IdentifierPolicy(seed = seed)).block()
 
     @Test
+    fun vpnVisibilityIsExplicitAndFailsOpen() {
+        val legacy = PolicySchema.decodePolicy(pkg, """{"packageName":"$pkg","enabled":true}""")!!
+        val networkRestricted = global.copy(defaults = CategoryDefaults(network = Mode.RESTRICT))
+        assertEquals(Mode.ALLOW, resolve(legacy, networkRestricted).effective.vpnVisibility)
+        assertFalse(Category.VPN_VISIBILITY in PolicySummary.activeCategories(pkg, legacy, global))
+
+        val restricted = legacy.copy(vpnVisibility = VpnVisibilityPolicy(Mode.RESTRICT))
+        val saved = PolicySchema.decodePolicy(pkg, PolicySchema.encodePolicy(restricted))!!
+        assertEquals(restricted, saved)
+        val effective = resolve(saved).effective
+        assertEquals(Mode.RESTRICT, effective.vpnVisibility)
+        assertEquals(Mode.ALLOW, effective.network)
+        assertEquals(listOf(Category.VPN_VISIBILITY), PolicySummary.activeCategories(effective))
+        assertNull(PolicyResolver.resolve(pkg, saved, global.copy(masterEnabled = false)))
+        assertNull(PolicyResolver.resolve("com.example.other", saved, global))
+
+        val unsupported = resolve(saved.copy(vpnVisibility = VpnVisibilityPolicy(Mode.SIMULATE)))
+        assertEquals(Mode.ALLOW, unsupported.effective.vpnVisibility)
+        assertTrue(unsupported.issues.single().contains("VPN visibility"))
+    }
+
+    @Test
     fun newCategoriesDefaultToAllow() {
         val e = resolve(enabled { this }).effective
         assertEquals(Mode.ALLOW, e.network)

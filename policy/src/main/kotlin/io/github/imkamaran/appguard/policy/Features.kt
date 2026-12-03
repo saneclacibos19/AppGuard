@@ -117,6 +117,16 @@ enum class Feature(
         ),
         VERIFIED_ON,
     ),
+    VPN_VISIBILITY(
+        Category.VPN_VISIBILITY,
+        "VPN transport visibility",
+        Implementation.UNVERIFIED,
+        listOf("NetworkCapabilities.hasTransport(TRANSPORT_VPN)"),
+        listOf(
+            "Restrict masks only a positive VPN transport query in the selected app process. Other transport queries are unchanged.",
+            "Routing, VPN state, DNS, interface and link properties, other SDK and native signals, and server-side observations are unchanged.",
+        ),
+    ),
     CONTACTS(
         Category.CONTACTS,
         "Contacts, call log & calendar",

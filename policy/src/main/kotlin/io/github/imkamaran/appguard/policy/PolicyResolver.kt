@@ -29,6 +29,7 @@ data class EffectivePolicy(
     val redact: Boolean,
     /** AppPolicy.updatedAt; identifies the saved policy version (used by the crash guard). */
     val revision: Long,
+    val vpnVisibility: Mode = Mode.ALLOW,
 )
 
 data class Resolution(
@@ -155,6 +156,7 @@ object PolicyResolver {
                 auditLevel = auditLevel,
                 redact = global.redactSensitive,
                 revision = policy.updatedAt,
+                vpnVisibility = pick(policy.vpnVisibility.mode, Mode.ALLOW, VpnVisibilityPolicy.SUPPORTED_MODES, "VPN visibility", issues),
             ),
             issues,
         )
@@ -184,7 +186,7 @@ object PolicyResolver {
 object PolicySummary {
     /** User-facing privacy categories in display order. */
     val PRIVACY_CATEGORIES: List<Category> = listOf(
-        Category.LOCATION, Category.NETWORK, Category.TELEPHONY, Category.IDENTIFIERS,
+        Category.LOCATION, Category.NETWORK, Category.VPN_VISIBILITY, Category.TELEPHONY, Category.IDENTIFIERS,
         Category.CONTACTS, Category.CLIPBOARD, Category.SENSORS,
     )
 
@@ -193,6 +195,7 @@ object PolicySummary {
         when (c) {
             Category.LOCATION -> e.location != Mode.ALLOW
             Category.NETWORK -> e.network != Mode.ALLOW
+            Category.VPN_VISIBILITY -> e.vpnVisibility == Mode.RESTRICT
             Category.TELEPHONY -> e.telephony != Mode.ALLOW
             Category.IDENTIFIERS -> e.androidId != Mode.ALLOW || e.deviceInfo != Mode.ALLOW
             Category.CONTACTS -> e.contacts != Mode.ALLOW

@@ -222,6 +222,12 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             StatusLine("No identity seed yet; save the policy once to create one.", Tone.WARN)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Text("VPN", style = MaterialTheme.typography.titleSmall)
+                    FeatureStatus(Feature.VPN_VISIBILITY, hooks)
+                    ModeSelector(vpnOptions, if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->
+                        update { it.copy(vpnVisibility = it.vpnVisibility.copy(mode = mode)) }
+                    }
                 }
             }
             item { TelephonySection(policy, editable, hooks) { t -> update { it.copy(telephony = t) } } }
@@ -495,6 +501,10 @@ private val clipboardOptions = listOf(
     ModeOption(Mode.DEFAULT, "Default", "Use the clipboard default from Settings (Allow unless changed)."),
     ModeOption(Mode.ALLOW, "Allow", "Do not modify clipboard reads."),
     ModeOption(Mode.RESTRICT, "Restrict", "The app's own clipboard reads see an empty clipboard. Copying, and pasting via the keyboard, keep working."),
+)
+private val vpnOptions = listOf(
+    ModeOption(Mode.DEFAULT, "Default", "Do not modify VPN information."),
+    ModeOption(Mode.RESTRICT, "Restrict", "Limit supported VPN status checks. Does not block local ports or change routing."),
 )
 private val networkOptions = listOf(
     ModeOption(Mode.DEFAULT, "Default", "Use the network default from Settings (Allow unless changed)."),

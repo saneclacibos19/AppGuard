@@ -53,6 +53,11 @@ there. Anything that does not go through those methods in that process is not af
 - Connectivity is never changed. The public IP, DNS, native code (ioctl/netlink) and scan-result callbacks are not covered.
 - `NetworkInterface.getHardwareAddress` is hooked, but the verification emulator exposes no interfaces to apps, so that path is unverified.
 
+## VPN visibility
+
+- Network → VPN → Default leaves VPN status unchanged. Restrict changes only the result of `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` inside the selected app's process.
+- It does not change routing, block local ports, or hide other indicators such as network capabilities, interface details, DNS, and the public exit IP. It is not a guarantee against VPN detection.
+
 ## Contacts, call log & calendar
 
 - Restrict answers `ContentResolver.query` for the selected providers (`com.android.contacts`, `contacts`, `call_log`, `com.android.calendar`) with an empty cursor. Requested columns are kept so column lookups still work. Without a projection, the real query runs, only its column names are kept, and the cursor is closed before any row is read.

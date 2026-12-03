@@ -23,6 +23,7 @@ enum class Category(val label: String) {
     NETWORK("Network"),
     CONTACTS("Contacts & calendar"),
     TELEPHONY("Phone & SIM"),
+    VPN_VISIBILITY("VPN visibility"),
 }
 
 @Serializable
@@ -85,6 +86,16 @@ data class NetworkPolicy(
 ) {
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT, Mode.SIMULATE)
+    }
+}
+
+@Serializable
+data class VpnVisibilityPolicy(
+    /** RESTRICT masks the public VPN transport query; DEFAULT leaves it unchanged. */
+    val mode: Mode = Mode.DEFAULT,
+) {
+    companion object {
+        val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT)
     }
 }
 
@@ -178,6 +189,7 @@ data class AppPolicy(
     val updatedAt: Long = 0L,
     /** Last time a setting that is only read at app start changed (see RestartAdvisor). */
     val startupChangedAt: Long = 0L,
+    val vpnVisibility: VpnVisibilityPolicy = VpnVisibilityPolicy(),
 )
 
 @Serializable

@@ -31,6 +31,7 @@ internal class HookRuntime(
         install(Feature.CLIPBOARD) { ClipboardHooks.install(this) }
         install(Feature.SENSORS) { SensorHooks.install(this) }
         install(Feature.NETWORK) { NetworkHooks.install(this) }
+        install(Feature.VPN_VISIBILITY) { VpnVisibilityHooks.install(this) }
         install(Feature.CONTACTS) { ContactsHooks.install(this) }
         install(Feature.TELEPHONY) { TelephonyHooks.install(this) }
     }
