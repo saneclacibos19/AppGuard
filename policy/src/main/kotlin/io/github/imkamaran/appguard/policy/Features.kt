@@ -119,12 +119,12 @@ enum class Feature(
     ),
     VPN_VISIBILITY(
         Category.VPN_VISIBILITY,
-        "VPN transport visibility",
+        "VPN visibility",
         Implementation.UNVERIFIED,
-        listOf("NetworkCapabilities.hasTransport(TRANSPORT_VPN)"),
+        listOf("NetworkCapabilities.hasTransport(TRANSPORT_VPN)", "NetworkInterface.getNetworkInterfaces()"),
         listOf(
-            "Restrict masks only a positive VPN transport query in the selected app process. Other transport queries are unchanged.",
-            "Routing, VPN state, DNS, interface and link properties, other SDK and native signals, and server-side observations are unchanged.",
+            "Restrict masks positive VPN transport queries and removes conventional tun-number interfaces from Java enumeration.",
+            "Routing, VPN state, direct interface lookups, DNS, other SDK and native signals, and server-side observations are unchanged.",
         ),
     ),
     CONTACTS(

@@ -55,7 +55,7 @@ there. Anything that does not go through those methods in that process is not af
 
 ## VPN visibility
 
-- Network → VPN → Default leaves VPN status unchanged. Restrict changes only the result of `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` inside the selected app's process.
+- Network → VPN → Default leaves VPN status unchanged. Restrict masks `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` and filters conventional `tun`-number names from `NetworkInterface.getNetworkInterfaces()` in the selected app process.
 - It does not change routing, block local ports, or hide other indicators such as network capabilities, interface details, DNS, and the public exit IP. It is not a guarantee against VPN detection.
 
 ## Contacts, call log & calendar
