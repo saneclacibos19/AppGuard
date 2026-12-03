@@ -4,7 +4,7 @@ import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
-import io.github.imkamaran.appguard.policy.PolicySchema
+import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.policy.ProtectedPackages
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -27,7 +27,8 @@ class XposedEntry : IXposedHookLoadPackage {
 
     private fun dispatch(lp: XC_LoadPackage.LoadPackageParam) {
         val pkg = lp.packageName ?: return
-        if (pkg == PolicySchema.MODULE_PACKAGE) {
+        // BuildConfig carries the installed package, so renamed builds (preview) find their own prefs.
+        if (pkg == BuildConfig.APPLICATION_ID) {
             if (lp.isFirstApplication) markModuleActive(lp.classLoader)
             return
         }

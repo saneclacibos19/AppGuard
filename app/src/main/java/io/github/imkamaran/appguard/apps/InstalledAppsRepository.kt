@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.LruCache
+import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.policy.PolicySchema
 import io.github.imkamaran.appguard.policy.ProtectedPackages
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +30,7 @@ class InstalledAppsRepository(context: Context) {
     suspend fun load(): List<InstalledApp> = withContext(Dispatchers.IO) {
         pm.getInstalledApplications(0)
             .asSequence()
-            .filter { it.packageName != PolicySchema.MODULE_PACKAGE }
+            .filter { it.packageName != BuildConfig.APPLICATION_ID }
             .map {
                 InstalledApp(
                     packageName = it.packageName,

@@ -16,7 +16,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Must equal PolicySchema.MODULE_PACKAGE: hooked processes locate the shared preferences by it.
+        // Hooked processes locate the shared preferences through BuildConfig.APPLICATION_ID, so a
+        // renamed build (preview) stays self-consistent without changing PolicySchema.MODULE_PACKAGE.
         applicationId = "io.github.imkamaran.appguard"
         minSdk = 29
         targetSdk = 34

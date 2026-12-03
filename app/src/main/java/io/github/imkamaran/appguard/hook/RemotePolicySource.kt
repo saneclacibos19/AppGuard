@@ -2,6 +2,7 @@ package io.github.imkamaran.appguard.hook
 
 import android.os.SystemClock
 import de.robv.android.xposed.XSharedPreferences
+import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.policy.PolicyResolver
 import io.github.imkamaran.appguard.policy.PolicySchema
 import io.github.imkamaran.appguard.policy.Resolution
@@ -78,7 +79,7 @@ internal class RemotePolicySource private constructor(
 
         /** @return null when the preference file is not readable from this process */
         fun open(packageName: String): RemotePolicySource? {
-            val prefs = XSharedPreferences(PolicySchema.MODULE_PACKAGE, PolicySchema.PREFS_NAME)
+            val prefs = XSharedPreferences(BuildConfig.APPLICATION_ID, PolicySchema.PREFS_NAME)
             if (!prefs.file.canRead()) {
                 HookLog.w("cannot read ${prefs.file} in $packageName; open AppGuard once so it publishes its configuration")
                 return null
