@@ -137,6 +137,22 @@ enum class Feature(
         ),
         "Android 16 (API 36) Nothing A001, Vector, probe apps",
     ),
+    ISOLATION(
+        Category.ISOLATION,
+        "Empty profile",
+        Implementation.VERIFIED,
+        listOf(
+            "PackageManager.getInstalledPackages / getInstalledApplications",
+            "PackageManager.getPackageInfo / getApplicationInfo",
+            "PackageManager.queryIntentActivities / queryIntentServices / resolveActivity / resolveService",
+            "PackageManager.getPackagesForUid / getLaunchIntentForPackage",
+        ),
+        listOf(
+            "Restrict keeps system packages and this app visible and hides every other package from package queries. Intents, the system chooser, the file picker and file access are not touched, so sharing and saving keep working.",
+            "An app that looks for another app by name (a bank checking for its own service, a game looking for a companion app) finds nothing. Native code, other processes and the system's own package lists are unchanged.",
+        ),
+        "Android 16 (API 36) Nothing A001, Vector, probe apps",
+    ),
     CONTACTS(
         Category.CONTACTS,
         "Contacts, call log & calendar",

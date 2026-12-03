@@ -159,8 +159,18 @@ class ProbeActivity : Activity() {
             }
             // Package visibility: without the old URI grant AppGuard must not be listed here.
             "packages" -> report("packages", guard {
-                val names = packageManager.getInstalledPackages(0).map { it.packageName }
-                "total=${names.size} appguard=${names.filter { it.contains("appguard") }}"
+                val apps = packageManager.getInstalledApplications(0)
+                val third = apps.count { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
+                val other = runCatching { packageManager.getApplicationInfo("com.yourvpndead", 0) }.isSuccess
+                val self = runCatching { packageManager.getApplicationInfo(packageName, 0) }.isSuccess
+                "total=${apps.size} third=$third other=$other self=$self " +
+                    "appguard=${apps.map { it.packageName }.filter { it.contains("appguard") }}"
+            })
+            "intents" -> report("intents", guard {
+                val open = packageManager.resolveActivity(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*" }, 0)
+                val send = packageManager.queryIntentActivities(Intent(Intent.ACTION_SEND).apply { type = "text/plain" }, 0)
+                "openDocuments=${open?.activityInfo?.packageName} " +
+                    "send=${send.map { it.activityInfo?.packageName }}"
             })
             // Loopback UDP: the listening side proves discovery, the sending side proves the rule.
             "udp_listen" -> {

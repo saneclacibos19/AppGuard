@@ -229,6 +229,25 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 }
             }
             item {
+                SectionCard(Category.ISOLATION.label, icon = AppIcons.forCategory(Category.ISOLATION)) {
+                    FeatureStatus(Feature.ISOLATION, hooks)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Empty profile", Modifier.weight(1f))
+                        Switch(
+                            checked = policy.isolation.emptyProfile,
+                            enabled = editable,
+                            onCheckedChange = { on -> update { it.copy(isolation = it.isolation.copy(emptyProfile = on)) } },
+                        )
+                    }
+                    Text(
+                        "This app sees system apps only. Other installed apps disappear from its package queries, " +
+                            "as if it ran in an empty work profile. Sharing, the file picker and file access keep working.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            item {
                 SectionCard(Category.VPN_VISIBILITY.label, icon = AppIcons.forCategory(Category.VPN_VISIBILITY)) {
                     FeatureStatus(Feature.VPN_VISIBILITY, hooks)
                     ModeSelector(vpnOptions, if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->

@@ -43,6 +43,12 @@ object AppIcons {
         "Vpn",
         "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12L21,5l-9,-4zM12,6c1.66,0 3,1.34 3,3 0,1.14 -0.64,2.13 -1.58,2.64L14,16h-4l0.58,-4.36C9.64,11.13 9,10.14 9,9c0,-1.66 1.34,-3 3,-3z",
     )
+
+    /** Bordered square grid: the empty profile, where no other app is visible. */
+    val Isolation = icon(
+        "Isolation",
+        "M3,3h8v8H3V3zM13,3h8v8h-8V3zM3,13h8v8H3v-8zM13,13h8v8h-8v-8z",
+    )
     val Pause = icon("Pause", "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z")
     val Code = icon(
         "Code",
@@ -62,6 +68,7 @@ object AppIcons {
         Category.CONTACTS -> Icons.Filled.Person
         Category.CLIPBOARD -> ContentPaste
         Category.SENSORS -> Sensors
+        Category.ISOLATION -> Isolation
         Category.SYSTEM -> Icons.Filled.Settings
     }
 

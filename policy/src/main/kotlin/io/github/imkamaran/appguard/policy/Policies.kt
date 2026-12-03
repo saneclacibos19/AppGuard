@@ -24,6 +24,7 @@ enum class Category(val label: String) {
     CONTACTS("Contacts & calendar"),
     TELEPHONY("Phone & SIM"),
     VPN_VISIBILITY("VPN visibility"),
+    ISOLATION("Isolation"),
 }
 
 @Serializable
@@ -135,6 +136,12 @@ data class VpnVisibilityPolicy(
     }
 }
 
+/** "Empty profile": third-party apps become invisible to package queries; system apps stay. */
+@Serializable
+data class IsolationPolicy(
+    val emptyProfile: Boolean = false,
+)
+
 @Serializable
 data class ContactsPolicy(
     /** RESTRICT = queries to [restrictedSources] return an empty result. */
@@ -226,6 +233,7 @@ data class AppPolicy(
     /** Last time a setting that is only read at app start changed (see RestartAdvisor). */
     val startupChangedAt: Long = 0L,
     val vpnVisibility: VpnVisibilityPolicy = VpnVisibilityPolicy(),
+    val isolation: IsolationPolicy = IsolationPolicy(),
 )
 
 @Serializable

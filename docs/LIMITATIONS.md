@@ -61,6 +61,22 @@ there. Anything that does not go through those methods in that process is not af
 - A blocked UDP send fails with `EPERM` inside `sendto`, while a port that is genuinely closed answers with ICMP port unreachable (`ECONNREFUSED` on the next call). An app that inspects the socket error can tell a blocked port from a closed one; TCP is indistinguishable, since both cases get a reset.
 - It does not change routing or hide other indicators such as network capabilities, interface details, DNS, and the public exit IP. It is not a guarantee against VPN detection.
 
+## Isolation (empty profile)
+
+- With the empty profile on, the app's package queries see system packages and itself only. Hidden:
+  `getInstalledPackages`, `getInstalledApplications`, `getPackageInfo`, `getApplicationInfo`,
+  `queryIntentActivities`, `queryIntentServices`, `resolveActivity`, `resolveService`, `getPackagesForUid`
+  and `getLaunchIntentForPackage`. A hidden package answers `NameNotFoundException` or `null`, exactly as
+  an uninstalled one does.
+- Not touched: starting intents, the system chooser, the file picker, `MediaStore` and file access, because
+  those go through the system and the other app rather than through the querying process. Verified with the
+  profile on: `resolveActivity(ACTION_OPEN_DOCUMENT)` still returns DocumentsUI.
+- Consequence: an app that first asks which apps can handle `ACTION_SEND` sees preinstalled apps only, so a
+  share button that is shown only when a third-party target exists can disappear. The system chooser itself
+  still lists every installed app.
+- Not covered: native code, other processes, package calls made by system services on the app's behalf, and
+  the system's own app list.
+
 ## Contacts, call log & calendar
 
 - Restrict answers `ContentResolver.query` for the selected providers (`com.android.contacts`, `contacts`, `call_log`, `com.android.calendar`) with an empty cursor. Requested columns are kept so column lookups still work. Without a projection, the real query runs, only its column names are kept, and the cursor is closed before any row is read.

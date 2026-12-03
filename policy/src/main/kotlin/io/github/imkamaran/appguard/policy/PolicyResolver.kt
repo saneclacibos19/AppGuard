@@ -32,6 +32,8 @@ data class EffectivePolicy(
     val vpnVisibility: Mode = Mode.ALLOW,
     /** Client packages hidden from package queries when [vpnVisibility] is RESTRICT. */
     val hiddenClientPackages: Set<String> = emptySet(),
+    /** "Empty profile": package queries see system apps only. */
+    val emptyProfile: Boolean = false,
 )
 
 data class Resolution(
@@ -160,6 +162,7 @@ object PolicyResolver {
                 revision = policy.updatedAt,
                 vpnVisibility = pick(policy.vpnVisibility.mode, Mode.ALLOW, VpnVisibilityPolicy.SUPPORTED_MODES, "VPN visibility", issues),
                 hiddenClientPackages = policy.vpnVisibility.clients.map { it.packageName }.toSet(),
+                emptyProfile = policy.isolation.emptyProfile,
             ),
             issues,
         )
@@ -190,7 +193,7 @@ object PolicySummary {
     /** User-facing privacy categories in display order. */
     val PRIVACY_CATEGORIES: List<Category> = listOf(
         Category.LOCATION, Category.NETWORK, Category.VPN_VISIBILITY, Category.TELEPHONY, Category.IDENTIFIERS,
-        Category.CONTACTS, Category.CLIPBOARD, Category.SENSORS,
+        Category.CONTACTS, Category.CLIPBOARD, Category.SENSORS, Category.ISOLATION,
     )
 
     /** Categories this policy actually changes; Allow and audit-only sensors are not protection. */
@@ -205,6 +208,7 @@ object PolicySummary {
             Category.CLIPBOARD -> e.clipboard != Mode.ALLOW
             Category.SENSORS -> e.sensors == Mode.RESTRICT
             Category.SYSTEM -> false
+            Category.ISOLATION -> e.emptyProfile
         }
     }
 

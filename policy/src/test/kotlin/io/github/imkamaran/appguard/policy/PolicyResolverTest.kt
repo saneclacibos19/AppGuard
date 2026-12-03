@@ -163,4 +163,23 @@ class PolicyResolverTest {
         assertEquals(PolicyResolver.resolve(pkg, p, global), PolicyResolver.resolve(pkg, p, global))
         assertNotNull(PolicyResolver.resolve(pkg, p, global))
     }
+
+    @Test
+    fun emptyProfileIsOffUnlessTheUserTurnsItOn() {
+        assertEquals(false, PolicyResolver.resolve(pkg, enabled(), global)!!.effective.emptyProfile)
+        val on = enabled { copy(isolation = IsolationPolicy(emptyProfile = true)) }
+        assertEquals(true, PolicyResolver.resolve(pkg, on, global)!!.effective.emptyProfile)
+    }
+
+    @Test
+    fun emptyProfileCountsAsAnActiveCategoryOnlyWhenOn() {
+        assertEquals(
+            emptyList<Category>(),
+            PolicySummary.activeCategories(pkg, enabled { copy(isolation = IsolationPolicy(emptyProfile = false)) }, global),
+        )
+        assertEquals(
+            listOf(Category.ISOLATION),
+            PolicySummary.activeCategories(pkg, enabled { copy(isolation = IsolationPolicy(emptyProfile = true)) }, global),
+        )
+    }
 }
