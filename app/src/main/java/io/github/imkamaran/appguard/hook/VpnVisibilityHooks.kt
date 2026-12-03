@@ -20,6 +20,9 @@ internal object VpnVisibilityHooks {
     private val TRANSPORT_INFO = runCatching {
         NetworkCapabilities::class.java.getDeclaredField("mTransportInfo").apply { isAccessible = true }
     }.getOrNull()
+    private val CAPABILITY_BITS = runCatching {
+        NetworkCapabilities::class.java.getDeclaredField("mNetworkCapabilities").apply { isAccessible = true }
+    }.getOrNull()
 
     /** A copy with the VPN transport bit cleared and no transport info, for apps that read fields. */
     private fun sanitized(capabilities: NetworkCapabilities): NetworkCapabilities? {
@@ -27,6 +30,10 @@ internal object VpnVisibilityHooks {
         return runCatching {
             val copy = NetworkCapabilities(capabilities)
             types.setLong(copy, types.getLong(copy) and (1L shl NetworkCapabilities.TRANSPORT_VPN).inv())
+            // Field readers must agree with the hooked getters: ordinary network, NOT_VPN present.
+            CAPABILITY_BITS?.let {
+                it.setLong(copy, it.getLong(copy) or (1L shl NetworkCapabilities.NET_CAPABILITY_NOT_VPN))
+            }
             TRANSPORT_INFO?.set(copy, null)
             copy
         }.getOrNull()
@@ -90,15 +97,16 @@ internal object VpnVisibilityHooks {
                         param.result = null
                     }
                 })
-            XposedBridge.hookMethod(
-                NetworkCapabilities::class.java.getDeclaredMethod("hasCapability", Int::class.javaPrimitiveType),
+            // Both the public one-argument method and its hidden overloads.
+            XposedBridge.hookAllMethods(
+                NetworkCapabilities::class.java, "hasCapability",
                 object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
                     override val hasAfter = true
                     override fun accepts(param: MethodHookParam) = false
 
                     override fun after(param: MethodHookParam, policy: EffectivePolicy) {
                         if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable() || param.result == true) return
-                        if (param.args[0] != NetworkCapabilities.NET_CAPABILITY_NOT_VPN || !isVpnNetwork(param.thisObject)) return
+                        if (param.args.firstOrNull() != NetworkCapabilities.NET_CAPABILITY_NOT_VPN || !isVpnNetwork(param.thisObject)) return
                         runtime.record(policy, Category.VPN_VISIBILITY, CAPABILITIES_API, Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED)
                         // The app sees an ordinary network; the VPN transport itself stays hidden by the other hooks.
                         param.result = true

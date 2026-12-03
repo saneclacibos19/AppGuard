@@ -30,6 +30,8 @@ data class EffectivePolicy(
     /** AppPolicy.updatedAt; identifies the saved policy version (used by the crash guard). */
     val revision: Long,
     val vpnVisibility: Mode = Mode.ALLOW,
+    /** Client packages hidden from package queries when [vpnVisibility] is RESTRICT. */
+    val hiddenClientPackages: Set<String> = emptySet(),
 )
 
 data class Resolution(
@@ -157,6 +159,7 @@ object PolicyResolver {
                 redact = global.redactSensitive,
                 revision = policy.updatedAt,
                 vpnVisibility = pick(policy.vpnVisibility.mode, Mode.ALLOW, VpnVisibilityPolicy.SUPPORTED_MODES, "VPN visibility", issues),
+                hiddenClientPackages = policy.vpnVisibility.clients.map { it.packageName }.toSet(),
             ),
             issues,
         )
