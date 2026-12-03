@@ -119,6 +119,21 @@ class ProbeActivity : Activity() {
             "sensors_cached" -> registerAccel(getSystemService(SensorManager::class.java), cachedAccel, "sensors.cached_accel")
             "privacy" -> listOf("wifi", "contacts", "calllog", "calendar", "phone").forEach { run(it) }
             "wifi" -> wifi()
+            // Confirms whether this app itself can reach a loopback proxy port.
+            "proxy" -> {
+                val port = intent?.getIntExtra("port", 10808) ?: 10808
+                Thread {
+                    report("proxy", guard {
+                        java.net.Socket().use {
+                            it.connect(java.net.InetSocketAddress("127.0.0.1", port), 1500)
+                            "reachable:$port"
+                        }
+                    })
+                }.start()
+            }
+            "ifaces" -> report("ifaces", guard {
+                java.net.NetworkInterface.getNetworkInterfaces().toList().map { it.name }.sorted().joinToString(",")
+            })
             "vpn_visibility" -> report("vpn_visibility", guard {
                 val cm = getSystemService(ConnectivityManager::class.java)
                 val caps = cm.getNetworkCapabilities(cm.activeNetwork)

@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.imkamaran.appguard.apps.InstalledAppsRepository
 import io.github.imkamaran.appguard.audit.AuditRepository
 import io.github.imkamaran.appguard.config.PolicyRepository
+import io.github.imkamaran.appguard.config.VpnBlockCoordinator
 import io.github.imkamaran.appguard.service.NotificationHelper
 
 class AppGuardApp : Application() {
@@ -11,10 +12,12 @@ class AppGuardApp : Application() {
     val policies: PolicyRepository by lazy { PolicyRepository(this) }
     val audit: AuditRepository by lazy { AuditRepository(this) }
     val apps: InstalledAppsRepository by lazy { InstalledAppsRepository(this) }
+    val vpnBlocks: VpnBlockCoordinator by lazy { VpnBlockCoordinator(this, policies) }
 
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.createChannel(this)
         policies.republish()
+        vpnBlocks.start()
     }
 }

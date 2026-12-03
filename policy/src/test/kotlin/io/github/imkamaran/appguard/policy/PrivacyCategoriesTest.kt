@@ -40,6 +40,24 @@ class PrivacyCategoriesTest {
     }
 
     @Test
+    fun vpnClientsRoundTripAndAreSanitized() {
+        val client = VpnBlockedClient("org.amnezia.vpn", "Amnezia VPN", listOf(VpnLoopbackPort("127.0.0.1", 10808), VpnLoopbackPort("::1", 10085)))
+        val policy = AppPolicy(pkg, vpnVisibility = VpnVisibilityPolicy(Mode.RESTRICT, listOf(client)))
+        assertEquals(policy, PolicySchema.decodePolicy(pkg, PolicySchema.encodePolicy(policy)))
+
+        val messy = VpnBlockedClient(
+            "org.amnezia.vpn",
+            "Amnezia VPN",
+            listOf(VpnLoopbackPort("10.0.0.1", 80), VpnLoopbackPort("127.0.0.1", 0), VpnLoopbackPort("127.0.0.1", 10808), VpnLoopbackPort("127.0.0.1", 10808), VpnLoopbackPort("::1", 10085)),
+        )
+        val sanitized = VpnVisibilityPolicy.sanitizeClients(listOf(messy, VpnBlockedClient("not a package", "x", emptyList())))
+        assertEquals(listOf("org.amnezia.vpn"), sanitized.map { it.packageName })
+        assertEquals(listOf(VpnLoopbackPort("127.0.0.1", 10808), VpnLoopbackPort("::1", 10085)), sanitized.single().ports)
+        val many = (0 until VpnVisibilityPolicy.MAX_CLIENTS + 3).map { VpnBlockedClient("com.other$it") }
+        assertEquals(VpnVisibilityPolicy.MAX_CLIENTS, VpnVisibilityPolicy.sanitizeClients(many).size)
+    }
+
+    @Test
     fun newCategoriesDefaultToAllow() {
         val e = resolve(enabled { this }).effective
         assertEquals(Mode.ALLOW, e.network)

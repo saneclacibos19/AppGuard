@@ -18,6 +18,7 @@ import io.github.imkamaran.appguard.policy.RestartAdvisor
 import io.github.imkamaran.appguard.policy.SyntheticIds
 import io.github.imkamaran.appguard.policy.Templates
 import io.github.imkamaran.appguard.policy.UiSettings
+import io.github.imkamaran.appguard.policy.VpnVisibilityPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,7 +63,7 @@ class PolicyRepository(context: Context) {
         mutate { s ->
             val current = s.policies[packageName] ?: newPolicy(packageName)
             val now = System.currentTimeMillis()
-            var next = transform(current).copy(packageName = packageName, updatedAt = now)
+            var next = sanitizeVpn(transform(current)).copy(packageName = packageName, updatedAt = now)
             if (RestartAdvisor.startupFieldsDiffer(current, next)) {
                 next = next.copy(startupChangedAt = now)
             }
@@ -126,7 +127,7 @@ class PolicyRepository(context: Context) {
     private fun stampStartupChange(old: AppPolicy?, next: AppPolicy, now: Long) =
         if (RestartAdvisor.startupFieldsDiffer(old, next)) next.copy(startupChangedAt = now) else next
 
-    fun importConfig(config: ConfigState) = mutate { config }
+    fun importConfig(config: ConfigState) = mutate { s -> s.copy(policies = s.policies.mapValues { (_, p) -> sanitizeVpn(p) }) }
 
     fun cleanUninstalledPolicies(installed: Set<String>): Int {
         if (installed.isEmpty()) return 0
@@ -134,6 +135,10 @@ class PolicyRepository(context: Context) {
         mutate { s -> s.copy(policies = s.policies.filterKeys { it in installed }) }
         return before - _state.value.policies.size
     }
+
+    private fun sanitizeVpn(policy: AppPolicy) = policy.copy(
+        vpnVisibility = policy.vpnVisibility.copy(clients = VpnVisibilityPolicy.sanitizeClients(policy.vpnVisibility.clients)),
+    )
 
     private fun newPolicy(packageName: String) = AppPolicy(
         packageName = packageName,
@@ -157,7 +162,7 @@ class PolicyRepository(context: Context) {
             // Drop records whose key and content disagree, or that name protected packages.
             decoded.copy(
                 global = PolicySchema.sanitize(decoded.global),
-                policies = decoded.policies.filter { (k, v) ->
+                policies = decoded.policies.mapValues { (_, v) -> sanitizeVpn(v) }.filter { (k, v) ->
                     k == v.packageName && PolicySchema.isValidPackageName(k) && !ProtectedPackages.isProtected(k)
                 },
             )

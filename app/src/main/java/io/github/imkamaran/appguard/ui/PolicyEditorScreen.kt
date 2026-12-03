@@ -86,6 +86,8 @@ import io.github.imkamaran.appguard.policy.PolicyTemplate
 import io.github.imkamaran.appguard.policy.RestartAdvisor
 import io.github.imkamaran.appguard.policy.SyntheticIds
 import io.github.imkamaran.appguard.policy.Templates
+import io.github.imkamaran.appguard.policy.VpnBlockedClient
+import io.github.imkamaran.appguard.policy.VpnLoopbackPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,6 +112,8 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var showApplyTemplate by remember { mutableStateOf(false) }
     var showSaveTemplate by remember { mutableStateOf(false) }
+    var showVpnPicker by remember { mutableStateOf(false) }
+    val vpnStatus by app.vpnBlocks.status.collectAsStateWithLifecycle()
     val lastHookReport by produceState<Long?>(null, packageName, auditVersion) {
         value = withContext(Dispatchers.IO) { app.audit.lastHookReportTime(packageName) }
     }
@@ -228,6 +232,38 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     ModeSelector(vpnOptions, if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->
                         update { it.copy(vpnVisibility = it.vpnVisibility.copy(mode = mode)) }
                     }
+                    if (policy.vpnVisibility.mode == Mode.RESTRICT) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("VPN / proxy clients", style = MaterialTheme.typography.titleSmall)
+                        if (policy.vpnVisibility.clients.isEmpty()) {
+                            Text(
+                                "No client selected. Local proxy ports stay reachable from this app.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        for (client in policy.vpnVisibility.clients) {
+                            val ports = client.ports.joinToString { (if (':' in it.address) "[${it.address}]" else it.address) + ":${it.port}" }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(client.label.ifBlank { client.packageName }, style = MaterialTheme.typography.bodyLarge)
+                                    Text(ports.ifBlank { "No ports confirmed" }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                                }
+                                if (editable) IconButton(onClick = {
+                                    update { p ->
+                                        p.copy(vpnVisibility = p.vpnVisibility.copy(clients = p.vpnVisibility.clients.filterNot { c -> c.packageName == client.packageName }))
+                                    }
+                                }) { Icon(Icons.Filled.Delete, contentDescription = "Remove ${client.packageName}") }
+                            }
+                        }
+                        if (editable) {
+                            OutlinedButton(onClick = { showVpnPicker = true }) { Text("+ Add VPN / proxy client") }
+                        }
+                        vpnStatus.error?.let { StatusLine(it, Tone.WARN) }
+                        if (vpnStatus.rules > 0 && vpnStatus.error == null) {
+                            Text("Blocked local ports in this policy set: ${vpnStatus.rules}.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
             item { TelephonySection(policy, editable, hooks) { t -> update { it.copy(telephony = t) } } }
@@ -284,6 +320,26 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showVpnPicker) {
+        val apps by produceState<List<InstalledApp>?>(null) { value = app.apps.load() }
+        VpnClientPickerDialog(
+            apps = apps.orEmpty().filter { it.packageName != packageName },
+            onDismiss = { showVpnPicker = false },
+            onConfirm = { client, endpoints ->
+                showVpnPicker = false
+                update { p ->
+                    val ports = endpoints.map { VpnLoopbackPort(it.address, it.port) }
+                    p.copy(
+                        vpnVisibility = p.vpnVisibility.copy(
+                            clients = p.vpnVisibility.clients.filterNot { it.packageName == client.packageName } +
+                                VpnBlockedClient(client.packageName, client.label, ports),
+                        ),
+                    )
+                }
+            },
+        )
     }
 
     if (confirmDelete) {

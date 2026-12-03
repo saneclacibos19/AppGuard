@@ -35,6 +35,9 @@ object AuditVisibility {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        (context.applicationContext as? AppGuardApp)?.policies?.republish()
+        val app = context.applicationContext as? AppGuardApp ?: return
+        app.policies.republish()
+        // Firewall rules do not survive a reboot; re-apply them before the user opens AppGuard.
+        app.vpnBlocks.start()
     }
 }

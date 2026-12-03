@@ -121,10 +121,10 @@ enum class Feature(
         Category.VPN_VISIBILITY,
         "VPN visibility",
         Implementation.UNVERIFIED,
-        listOf("NetworkCapabilities.hasTransport(TRANSPORT_VPN)", "NetworkInterface.getNetworkInterfaces()"),
+        listOf("NetworkCapabilities.hasTransport(TRANSPORT_VPN)", "NetworkInterface.getNetworkInterfaces()", "root firewall on selected loopback ports"),
         listOf(
-            "Restrict masks positive VPN transport queries and removes conventional tun-number interfaces from Java enumeration.",
-            "Routing, VPN state, direct interface lookups, DNS, other SDK and native signals, and server-side observations are unchanged.",
+            "Restrict masks positive VPN transport queries, hides conventional tun-number interfaces, and rejects this app's traffic to the confirmed loopback ports of the clients selected below.",
+            "Routing, VPN state, direct interface lookups, DNS, other SDK and native signals, and server-side observations are unchanged. Port blocking needs root and applies to newly opened connections.",
         ),
     ),
     CONTACTS(

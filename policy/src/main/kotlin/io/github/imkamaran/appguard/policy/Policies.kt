@@ -89,13 +89,49 @@ data class NetworkPolicy(
     }
 }
 
+/** A loopback listener of a VPN or proxy client, e.g. the SOCKS port it exposes on the phone. */
+@Serializable
+data class VpnLoopbackPort(
+    val address: String = "127.0.0.1",
+    val port: Int = 0,
+)
+
+/** A client the user picked; its [ports] are blocked for the policy's app while mode is RESTRICT. */
+@Serializable
+data class VpnBlockedClient(
+    val packageName: String,
+    val label: String = "",
+    val ports: List<VpnLoopbackPort> = emptyList(),
+)
+
 @Serializable
 data class VpnVisibilityPolicy(
     /** RESTRICT masks the public VPN transport query; DEFAULT leaves it unchanged. */
     val mode: Mode = Mode.DEFAULT,
+    /** Empty means no local port is blocked. */
+    val clients: List<VpnBlockedClient> = emptyList(),
 ) {
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT)
+        const val MAX_CLIENTS = 8
+        const val MAX_PORTS_PER_CLIENT = 128
+
+        /** Drops malformed entries; the companion app writes only what this returns. */
+        fun sanitizeClients(clients: List<VpnBlockedClient>): List<VpnBlockedClient> = clients
+            .filter { PolicySchema.isValidPackageName(it.packageName) }
+            .distinctBy { it.packageName }
+            .take(MAX_CLIENTS)
+            .map { client ->
+                client.copy(
+                    label = client.label.take(100),
+                    ports = client.ports
+                        .filter { it.port in 1..65535 && (it.address == "::1" || IPV4.matches(it.address)) }
+                        .distinct()
+                        .take(MAX_PORTS_PER_CLIENT),
+                )
+            }
+
+        private val IPV4 = Regex("^127(?:\\.(?:0|[1-9][0-9]{0,2})){3}$")
     }
 }
 
