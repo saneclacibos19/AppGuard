@@ -39,7 +39,8 @@ Only *target* has a policy. Config is installed with `tools/verify/setcfg.sh`, a
 | 17 | UI → shared config | toggle Android ID mode in the editor | published record changes immediately | `ALLOW` → `SIMULATE` observed in `policies.xml` | ✅ |
 | 18 | UI screens render with live data | Home, Apps, Policy editor, Audit, Settings | — | screenshots checked | ✅ |
 | 19 | VPN transport query, Restrict | `vpnVisibility: RESTRICT` | `hasTransport(TRANSPORT_VPN)` false in target, real in control | `vpn=false notVpn=true transportInfo=null` in target; `vpn=true notVpn=false transportInfo=VpnTransportInfo` in control | ✅ |
-| 20 | Interface enumeration, Restrict | same | `tun0` absent from `NetworkInterface.getNetworkInterfaces()` | target: `ccmni1,ccmni2,dummy0,lo,wlan0` while the system had `tun0` | ✅ |
+| 20 | Interface enumeration, Restrict | same | `tun0` and aliases (`tun0:1`) absent from `NetworkInterface.getNetworkInterfaces()` | target: `ccmni1,ccmni2,dummy0,lo,wlan0` while the system had `tun0` | ✅ |
+| 23 | Objects returned by ConnectivityManager, Restrict | same, VPN network active | hidden fields clean too | target `getNetworkCapabilities` copy: `fieldInfo=null vpnBit=false` | ✅ on the copy path; field-level read on the live VPN network not yet re-checked on the device |
 | 21 | Selected client port blocking | RESTRICT + `su.happ.proxyutility` ports 10808/10085 | target cannot connect; other apps unaffected | target `ECONNREFUSED`; control app (no client) `reachable:10808`; `AGVPN_<uid>` chains present for IPv4 and IPv6 | ✅ |
 | 22 | Rules follow configuration | policy removed / mode changed | chains removed, no stale rules | stale `AGVPN_*` chains removed by the reconcile pass | ✅ |
 | 19 | Sensor Restrict (motion + compass) | `config_restrict_clip_sensors.json` | list hides restricted types; default accel null; light still works | list 18 → 7; `default_accel=null`; light `returned=true` | ✅ |

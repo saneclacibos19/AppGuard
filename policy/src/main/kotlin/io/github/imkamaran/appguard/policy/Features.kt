@@ -126,6 +126,7 @@ enum class Feature(
             "NetworkCapabilities.hasCapability(NET_CAPABILITY_NOT_VPN)",
             "NetworkCapabilities.getTransportInfo()",
             "NetworkInterface.getNetworkInterfaces()",
+            "ConnectivityManager capabilities copies",
             "root firewall on selected loopback ports",
         ),
         listOf(

@@ -131,6 +131,18 @@ class ProbeActivity : Activity() {
                     })
                 }.start()
             }
+            // Reads hidden fields, which ignores getters: proves returned instances are sanitized too.
+            "vpn_deep" -> report("vpn_deep", guard {
+                val cm = getSystemService(ConnectivityManager::class.java)
+                val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@guard "no caps"
+                val info = runCatching {
+                    NetworkCapabilities::class.java.getDeclaredField("mTransportInfo").apply { isAccessible = true }.get(caps)
+                }.getOrNull()?.javaClass?.simpleName
+                val types = runCatching {
+                    NetworkCapabilities::class.java.getDeclaredField("mTransportTypes").apply { isAccessible = true }.getLong(caps)
+                }.getOrDefault(0L)
+                "fieldInfo=$info vpnBit=${types and (1L shl NetworkCapabilities.TRANSPORT_VPN) != 0L}"
+            })
             "ifaces" -> report("ifaces", guard {
                 java.net.NetworkInterface.getNetworkInterfaces().toList().map { it.name }.sorted().joinToString(",")
             })

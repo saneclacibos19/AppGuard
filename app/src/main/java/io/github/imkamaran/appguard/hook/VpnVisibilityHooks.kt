@@ -17,6 +17,20 @@ internal object VpnVisibilityHooks {
     private val TRANSPORT_TYPES = runCatching {
         NetworkCapabilities::class.java.getDeclaredField("mTransportTypes").apply { isAccessible = true }
     }.getOrNull()
+    private val TRANSPORT_INFO = runCatching {
+        NetworkCapabilities::class.java.getDeclaredField("mTransportInfo").apply { isAccessible = true }
+    }.getOrNull()
+
+    /** A copy with the VPN transport bit cleared and no transport info, for apps that read fields. */
+    private fun sanitized(capabilities: NetworkCapabilities): NetworkCapabilities? {
+        val types = TRANSPORT_TYPES ?: return null
+        return runCatching {
+            val copy = NetworkCapabilities(capabilities)
+            types.setLong(copy, types.getLong(copy) and (1L shl NetworkCapabilities.TRANSPORT_VPN).inv())
+            TRANSPORT_INFO?.set(copy, null)
+            copy
+        }.getOrNull()
+    }
 
     private fun isVpnNetwork(capabilities: Any): Boolean {
         val types = TRANSPORT_TYPES ?: return false
@@ -24,6 +38,8 @@ internal object VpnVisibilityHooks {
             types.getLong(capabilities) and (1L shl NetworkCapabilities.TRANSPORT_VPN) != 0L
         }.getOrDefault(false)
     }
+
+    private val VPN_INTERFACE = Regex("^(tun|wg)\\d*(:\\d+)?$")
 
     fun install(rt: HookRuntime): String {
         val method = NetworkCapabilities::class.java.getDeclaredMethod("hasTransport", Int::class.javaPrimitiveType)
@@ -50,11 +66,9 @@ internal object VpnVisibilityHooks {
                         if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
                         val interfaces = param.result as? java.util.Enumeration<*> ?: return
                         val entries = interfaces.toList()
-                        // shortcut: recognizes conventional Android TUN names, not arbitrary VPN interfaces.
+                        // shortcut: recognizes conventional Android TUN names (tun0, tun0:1, tun1), not arbitrary VPN interfaces.
                         val visible = entries.filterNot { entry ->
-                            (entry as? java.net.NetworkInterface)?.name?.let { name ->
-                                name.startsWith("tun") && name.drop(3).let { it.isNotEmpty() && it.all(Char::isDigit) }
-                            } == true
+                            (entry as? java.net.NetworkInterface)?.name?.let { VPN_INTERFACE.matches(it) } == true
                         }
                         param.result = java.util.Collections.enumeration(visible)
                         if (visible.size != entries.size) {
@@ -91,7 +105,39 @@ internal object VpnVisibilityHooks {
                     }
                 })
         }
-        val hooked = listOf(status.isSuccess, capabilities.isSuccess).count { it }
-        return if (hooked == 2) "hooked: $API, $interfaceApi, $CAPABILITIES_API" else "hooked: $API only; some optional hooks unavailable"
+        val copies = runCatching {
+            XposedBridge.hookMethod(
+                android.net.ConnectivityManager::class.java.getDeclaredMethod("getNetworkCapabilities", android.net.Network::class.java),
+                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                    override val hasAfter = true
+                    override fun accepts(param: MethodHookParam) = false
+
+                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
+                        val caps = param.result as? NetworkCapabilities ?: return
+                        if (!isVpnNetwork(caps)) return
+                        val copy = sanitized(caps) ?: return
+                        runtime.record(policy, Category.VPN_VISIBILITY, "ConnectivityManager.getNetworkCapabilities", Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED)
+                        param.result = copy
+                    }
+                })
+            XposedBridge.hookMethod(
+                android.net.ConnectivityManager.NetworkCallback::class.java.getDeclaredMethod(
+                    "onCapabilitiesChanged", android.net.Network::class.java, NetworkCapabilities::class.java,
+                ),
+                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                    override val hasAfter = true
+                    override fun accepts(param: MethodHookParam) = false
+
+                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
+                        val caps = param.args[1] as? NetworkCapabilities ?: return
+                        if (!isVpnNetwork(caps)) return
+                        sanitized(caps)?.let { param.args[1] = it }
+                    }
+                })
+        }
+        val hooked = listOf(status.isSuccess, capabilities.isSuccess, copies.isSuccess).count { it }
+        return if (hooked == 3) "hooked: $API, $interfaceApi, $CAPABILITIES_API, copies" else "hooked: $API; ${hooked - 1}/2 optional hook groups"
     }
 }
