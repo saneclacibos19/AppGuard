@@ -6,7 +6,7 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Renews audit-provider visibility grants after reboot (see AuditVisibility). -->
+    <!-- Re-applies firewall rules and republishes the configuration after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -30,16 +30,13 @@
         </activity>
 
         <!--
-            Receives audit batches from hooked processes. Exported because callers are other
-            apps; AuditProvider authenticates each call by the caller's uid and accepts events
-            only for packages that have an enabled policy.
+            Receives audit batches from hooked processes. Exported because callers are other apps;
+            AuditReceiver authenticates the sender by the broadcast's uid and accepts events only
+            for packages of that uid that have an enabled policy.
         -->
-        <provider
-            android:name=".audit.AuditProvider"
-            android:authorities="io.github.imkamaran.appguard.audit"
-            android:exported="true"
-            android:grantUriPermissions="true"
-            tools:ignore="ExportedContentProvider" />
+        <receiver
+            android:name=".audit.AuditReceiver"
+            android:exported="true" />
 
         <receiver
             android:name=".audit.BootReceiver"

@@ -1,9 +1,12 @@
 package io.github.imkamaran.appguard.hook
 
-import android.net.Uri
-import android.os.Bundle
+import android.app.BroadcastOptions
+import android.content.Intent
+import android.os.Build
 import android.os.Process
 import android.app.AndroidAppHelper
+import io.github.imkamaran.appguard.BuildConfig
+import io.github.imkamaran.appguard.audit.AuditReceiver
 import io.github.imkamaran.appguard.policy.AuditAction
 import io.github.imkamaran.appguard.policy.AuditCodec
 import io.github.imkamaran.appguard.policy.AuditEvent
@@ -16,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Sends audit events from a hooked process to AppGuard's AuditProvider.
+ * Sends audit events from a hooked process to AppGuard's AuditReceiver.
  *
  * Hooked threads only touch an in-memory map: identical events are coalesced into a counter and
  * the map is bounded, so recording never blocks or allocates without limit. A single daemon thread
@@ -138,10 +141,19 @@ internal class AuditClient(private val packageName: String) {
             kick.offer(Unit)
             return
         }
+        // Android 14 only tells the receiver who sent a broadcast when the sender asks for it.
+        val options = if (Build.VERSION.SDK_INT >= 34) {
+            BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
+        } else {
+            null
+        }
         for (chunk in batch.chunked(AuditCodec.MAX_BATCH)) {
             try {
-                val extras = Bundle().apply { putString(EXTRA_EVENTS, AuditCodec.encodeBatch(chunk)) }
-                app.contentResolver.call(AUDIT_URI, METHOD_APPEND, null, extras)
+                val intent = Intent()
+                    .setClassName(BuildConfig.APPLICATION_ID, AuditReceiver::class.java.name)
+                    .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+                    .putExtra(EXTRA_EVENTS, AuditCodec.encodeBatch(chunk))
+                if (options == null) app.sendBroadcast(intent) else app.sendBroadcast(intent, null, options)
             } catch (t: Throwable) {
                 if (!deliveryProblemLogged) {
                     deliveryProblemLogged = true
@@ -157,9 +169,6 @@ internal class AuditClient(private val packageName: String) {
     }
 
     companion object {
-        const val AUTHORITY = "io.github.imkamaran.appguard.audit"
-        val AUDIT_URI: Uri = Uri.parse("content://$AUTHORITY")
-        const val METHOD_APPEND = "append"
         const val EXTRA_EVENTS = "events"
 
         private const val FLUSH_DELAY_MS = 1_500L

@@ -63,7 +63,7 @@ Only *target* has a policy. Config is installed with `tools/verify/setcfg.sh`, a
 | 34 | Phone Simulate | `vodafone_uk` | Vodafone UK, number hidden | 23415 / Vodafone UK / gb; number null | ✅ |
 | 35 | **Negative:** control app with Allow policy | any | real values | identical to baseline in every run | ✅ |
 
-Found and fixed during verification: on Android 11+ the audit provider was invisible to hooked apps (`Unknown authority`). AppGuard now grants each enabled package a read URI permission on its provider, which the platform documents as making the granting app visible. Grants are renewed on every publish and after boot.
+Found and fixed during verification: on Android 11+ the audit provider was invisible to hooked apps (`Unknown authority`). It was replaced by an explicit broadcast authenticated with `BroadcastReceiver.getSentFromUid()`, so audit delivery no longer requires any permission or URI grant and scoped apps do not see AppGuard in their package list.
 
 ## Not verified
 

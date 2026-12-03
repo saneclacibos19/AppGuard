@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.util.AtomicFile
 import android.util.Log
 import io.github.imkamaran.appguard.ModuleStatus
-import io.github.imkamaran.appguard.audit.AuditVisibility
 import io.github.imkamaran.appguard.policy.AppPolicy
 import io.github.imkamaran.appguard.policy.ConfigState
 import io.github.imkamaran.appguard.policy.GlobalSettings
@@ -226,7 +225,6 @@ class PolicyRepository(context: Context) {
         }
         // commit(), not apply(): hooked processes poll the file, so it must be on disk now.
         val ok = editor.commit()
-        AuditVisibility.grant(appContext, state.policies.values.filter { it.enabled }.map { it.packageName })
         _publish.value = if (ok) {
             PublishStatus(remoteAvailable = true, lastPublishedAt = System.currentTimeMillis())
         } else {

@@ -131,6 +131,11 @@ class ProbeActivity : Activity() {
                     })
                 }.start()
             }
+            // Package visibility: without the old URI grant AppGuard must not be listed here.
+            "packages" -> report("packages", guard {
+                val names = packageManager.getInstalledPackages(0).map { it.packageName }
+                "total=${names.size} appguard=${names.filter { it.contains("appguard") }}"
+            })
             // Loopback UDP: the listening side proves discovery, the sending side proves the rule.
             "udp_listen" -> {
                 val port = intent?.getIntExtra("port", 56401) ?: 56401

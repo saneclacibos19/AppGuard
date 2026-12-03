@@ -8,7 +8,7 @@ import io.github.imkamaran.appguard.config.VpnBlockCoordinator
 import io.github.imkamaran.appguard.service.NotificationHelper
 
 class AppGuardApp : Application() {
-    // Lazy: AuditProvider can receive binder calls before onCreate() finishes.
+    // Lazy: AuditReceiver can be invoked before onCreate() finishes.
     val policies: PolicyRepository by lazy { PolicyRepository(this) }
     val audit: AuditRepository by lazy { AuditRepository(this) }
     val apps: InstalledAppsRepository by lazy { InstalledAppsRepository(this) }

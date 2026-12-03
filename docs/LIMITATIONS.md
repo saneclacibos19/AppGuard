@@ -8,8 +8,8 @@ there. Anything that does not go through those methods in that process is not af
 - **Process-local only.** Native code (JNI, `libc`, direct binder transactions), other processes the app talks to (Play services, system services, its own `:remote` processes in scope or not), and servers are unaffected.
 - **Requires scope.** A policy only applies if the app is also in AppGuard's LSPosed/Vector scope.
 - **Start-up evaluation.** Hooks are installed only if the app has an enabled policy when its process starts. After enabling a policy for the first time, restart the app.
-- **Detectability.** Hooking frameworks and AppGuard's presence can be detected by determined apps. Audit delivery makes AppGuard visible to apps with an enabled policy (see the package visibility note below). AppGuard is a privacy tool, not an anti-detection tool.
-- **Package visibility side effect.** To deliver audit events, AppGuard grants each app with an enabled policy a read URI permission on its audit provider. That makes the AppGuard package visible to those apps. The provider returns no data to queries and only accepts audit events for the caller's own package.
+- **Detectability.** Hooking frameworks and AppGuard's presence can be detected by determined apps. AppGuard is a privacy tool, not an anti-detection tool.
+- **Audit delivery.** Hooked processes send audit batches as an explicit broadcast and nothing is granted, so a scoped app does not learn that AppGuard is installed through package visibility. The receiver stores an event only when the sending uid owns that package and the package has an enabled policy. Sender identity comes from `BroadcastReceiver.getSentFromUid()`, available from Android 14; on Android 10-13 batches are dropped and the audit log stays empty.
 
 ## Android ID
 

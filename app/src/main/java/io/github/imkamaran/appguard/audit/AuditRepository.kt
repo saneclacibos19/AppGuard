@@ -36,8 +36,8 @@ data class HookStatus(
 )
 
 /**
- * Local, bounded audit store. Writes happen on binder threads of AuditProvider (never in hooked
- * apps); retention by age and count is enforced on every insert.
+ * Local, bounded audit store. Writes happen on the broadcast thread of AuditReceiver (never in
+ * hooked apps); retention by age and count is enforced on every insert.
  */
 class AuditRepository(context: Context) {
     private val helper = Helper(context.applicationContext)
