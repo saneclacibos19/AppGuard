@@ -14,14 +14,17 @@ there. Anything that does not go through those methods in that process is not af
 ## Android ID
 
 - Hooked: `Settings.Secure.getString(ContentResolver, "android_id")`.
+- Advertising: `AdvertisingIdClient.getAdvertisingIdInfo` answers the documented opt-out (zero id, limit tracking on). `App Set ID` and the Play services measurement APIs are not touched.
+- DRM: `MediaDrm.getPropertyByteArray("deviceUniqueId")` returns 32 stable bytes derived from the app's seed, so licence-bound playback keeps one identity until the identity is rotated. Other DRM properties are unchanged.
 - Not covered: `ContentResolver.query()`/`call()` on the settings provider, `Settings.Secure.getStringForUser` (hidden), `Settings.System`/`Global` lookups of other identifiers, native reads.
 - Android 8+ already gives each signing key and user a distinct ANDROID_ID; simulation replaces this already-scoped value with a stable synthetic one derived from a per-app seed. "Rotate identity" changes it.
 - Restrict is not offered: there is no meaningful "no ID" response apps expect.
 
 ## Device info
 
-- Hooked: `Build.MANUFACTURER`, `BRAND`, `MODEL`, `DEVICE`, `PRODUCT`, set once when the process starts.
-- Not covered: `Build.FINGERPRINT`, `HARDWARE`, `BOARD`, `DISPLAY`, `SystemProperties` (`ro.product.*`), `getprop`, WebView user agent, GPU/CPU strings, and server-side fingerprinting. The partial profile can therefore look inconsistent to apps that cross-check.
+- Hooked and set once when the process starts: `Build.MANUFACTURER`, `BRAND`, `MODEL`, `DEVICE`, `PRODUCT`, `BOARD`, `HARDWARE` (the last two follow the profile's device codename), `FINGERPRINT` (composed from the profile and the real release, build id and incremental) and `DISPLAY` (set to the real build id).
+- Developer state: `adb_enabled`, `development_settings_enabled` in `Settings.Global` and `mock_location` in `Settings.Secure` read as `0`.
+- Not covered: `Build.ID`, `TAGS`, `TYPE`, `INCREMENTAL`, `Build.VERSION.*`, system properties (`ro.product.*`, `SystemProperties`, `getprop`, native `__system_property_get`), WebView user agent, GPU/CPU strings, and server-side fingerprinting. An app that reads the real system properties will see the real phone.
 
 ## Location
 

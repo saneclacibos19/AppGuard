@@ -34,6 +34,8 @@ data class EffectivePolicy(
     val hiddenClientPackages: Set<String> = emptySet(),
     /** "Empty profile": package queries see system apps only. */
     val emptyProfile: Boolean = false,
+    /** Raw identity seed when it is valid; source of the synthetic DRM id. */
+    val identitySeed: String? = null,
 )
 
 data class Resolution(
@@ -163,6 +165,7 @@ object PolicyResolver {
                 vpnVisibility = pick(policy.vpnVisibility.mode, Mode.ALLOW, VpnVisibilityPolicy.SUPPORTED_MODES, "VPN visibility", issues),
                 hiddenClientPackages = policy.vpnVisibility.clients.map { it.packageName }.toSet(),
                 emptyProfile = policy.isolation.emptyProfile,
+                identitySeed = policy.identifiers.seed.takeIf { SyntheticIds.isValidSeed(it) },
             ),
             issues,
         )

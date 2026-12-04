@@ -28,12 +28,18 @@ enum class Feature(
 ) {
     ANDROID_ID(
         Category.IDENTIFIERS,
-        "Android ID",
+        "Android ID & advertising ID",
         Implementation.VERIFIED,
-        listOf("Settings.Secure.getString(ContentResolver, \"android_id\")"),
+        listOf(
+            "Settings.Secure.getString(ContentResolver, \"android_id\")",
+            "AdvertisingIdClient.getAdvertisingIdInfo: zero id, limit tracking on",
+            "MediaDrm.getPropertyByteArray(\"deviceUniqueId\"): stable per-app id",
+        ),
         listOf(
             "Reads that bypass the public helper (ContentResolver.query/call on the settings provider, Settings.Secure.getStringForUser, native code) see the real value.",
             "Android 8+ already scopes ANDROID_ID per signing key and user; this replaces that already-scoped value.",
+            "Simulation answers the documented opt-out for ads; nothing else in Play services (App Set ID, measurement) is changed.",
+            "The DRM id is synthetic but stable, so licence-bound playback keeps its identity until the identity is rotated.",
         ),
         VERIFIED_ON,
     ),
@@ -41,9 +47,13 @@ enum class Feature(
         Category.IDENTIFIERS,
         "Device model & manufacturer",
         Implementation.VERIFIED,
-        listOf("android.os.Build.MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT static fields (set at process start)"),
         listOf(
-            "Build.FINGERPRINT, HARDWARE, BOARD and SystemProperties (getprop, native __system_property_get) still report the real device.",
+            "Build.MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT, BOARD, HARDWARE, FINGERPRINT, DISPLAY static fields (set at process start)",
+            "Settings.Global adb_enabled / development_settings_enabled and mock_location read as off",
+        ),
+        listOf(
+            "System properties (getprop, native __system_property_get), Build.ID, TAGS, TYPE and INCREMENTAL still report the real device; DISPLAY is set to the real Build.ID.",
+            "FINGERPRINT is composed from the profile and the real build id, so it is plausible but not byte-identical to a factory image.",
             "Changes apply when the app process starts; restart the app after editing.",
             "WebView user agents and server-side fingerprinting are not affected.",
         ),

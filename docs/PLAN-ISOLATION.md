@@ -59,7 +59,7 @@
 - Проверка: probe-приложение видит только системные пакеты; билет скачивается, открывается в другом
   приложении и отправляется через chooser; PDF открывается через DocumentsUI.
 
-## Фаза 2 — идентификаторы и состояние — после Фазы 1
+## Фаза 2 — идентификаторы и состояние — ✅ сделано
 
 - `AdvertisingIdClient.getAdvertisingIdInfo` → нулевой GAID и `limitAdTracking=true`; App Set ID → нули;
   `MediaDrm.getPropertyByteArray("deviceUniqueId")` → детерминированные байты из identity seed.

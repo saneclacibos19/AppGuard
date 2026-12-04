@@ -43,7 +43,7 @@ class XposedEntry : IXposedHookLoadPackage {
             source.lastProblem?.let { HookLog.w("no policy applied to $pkg: $it") }
             return
         }
-        val runtime = HookRuntime(pkg, source, AuditClient(pkg))
+        val runtime = HookRuntime(pkg, lp.classLoader, source, AuditClient(pkg))
         val guard = CrashGuard(lp.appInfo?.dataDir, resolution.effective.revision)
         if (guard.isTripped()) {
             HookLog.w("policy for $pkg suspended by crash guard; app left unmodified")

@@ -1,5 +1,6 @@
 package io.github.imkamaran.appguard.policy
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -95,5 +96,24 @@ class SyntheticValuesTest {
         assertEquals(1.0 to 2.0, LocationSpec.parsePair("1 2"))
         assertNull(LocationSpec.parsePair("51.5"))
         assertNull(LocationSpec.parsePair("a,b"))
+    }
+
+    @Test
+    fun deviceUniqueIdIsStablePerAppAndSeed() {
+        val a = SyntheticIds.deviceUniqueId("com.example.a", seed)
+        assertEquals(32, a.size)
+        assertArrayEquals(a, SyntheticIds.deviceUniqueId("com.example.a", seed))
+        assertFalse(a.contentEquals(SyntheticIds.deviceUniqueId("com.example.b", seed)))
+    }
+
+    @Test
+    fun fingerprintFollowsThePlatformShape() {
+        val profile = DeviceProfiles.byId("pixel_7")!!
+        assertEquals(
+            "google/panther/panther:16/BP2A.250605.031.A3/2610281604:user/release-keys",
+            profile.fingerprint("16", "BP2A.250605.031.A3", "2610281604"),
+        )
+        assertEquals(profile.device, profile.board)
+        assertEquals(profile.device, profile.hardware)
     }
 }

@@ -39,6 +39,9 @@ object SyntheticIds {
         return prefix + d.copyOfRange(1, 3).toHex().uppercase()
     }
 
+    /** 32 stable bytes for MediaDrm's "deviceUniqueId", so DRM keeps working with a fixed identity. */
+    fun deviceUniqueId(packageName: String, seed: String): ByteArray = digest("device_unique_id", packageName, seed)
+
     /** A unicast, globally administered access-point MAC in Android's "aa:bb:cc:dd:ee:ff" form. */
     fun wifiBssid(packageName: String, seed: String): String {
         val d = digest("wifi_bssid", packageName, seed).copyOf(6)
@@ -82,6 +85,14 @@ data class DeviceProfile(
     fun isWellFormed(): Boolean = listOf(manufacturer, brand, model, device, product).all {
         it.isNotBlank() && it.length <= 64 && it.all { c -> c.code in 0x20..0x7e }
     }
+
+    /** The platform's own fingerprint shape: brand/product/device:release/id/incremental:user/release-keys. */
+    fun fingerprint(release: String, buildId: String, incremental: String): String =
+        "$brand/$product/$device:$release/$buildId/$incremental:user/release-keys"
+
+    /** BOARD and HARDWARE for these profiles; both follow the device codename on the modelled phones. */
+    val board: String get() = device
+    val hardware: String get() = device
 }
 
 object DeviceProfiles {

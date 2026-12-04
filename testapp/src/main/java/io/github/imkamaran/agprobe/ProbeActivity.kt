@@ -82,6 +82,7 @@ class ProbeActivity : Activity() {
             "all" -> listOf("android_id", "build", "last", "current", "updates", "updates_pi").forEach { run(it) }
             "android_id" -> report("android_id", Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
             "build" -> report("build", "${Build.MANUFACTURER}|${Build.BRAND}|${Build.MODEL}|${Build.DEVICE}|${Build.PRODUCT}")
+            "build_full" -> report("build_full", "${Build.BOARD}|${Build.HARDWARE}|${Build.DISPLAY}|${Build.FINGERPRINT}")
             "last" -> for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)) {
                 report("last.$p", guard { fmt(lm.getLastKnownLocation(p)) })
             }
@@ -157,6 +158,32 @@ class ProbeActivity : Activity() {
                     "sent target=$target"
                 })
             }
+            "devstate" -> report("devstate", guard {
+                val adb = android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.ADB_ENABLED, -1)
+                val dev = android.provider.Settings.Global.getInt(
+                    contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, -1,
+                )
+                val mock = android.provider.Settings.Secure.getInt(contentResolver, "mock_location", -1)
+                "adb=$adb dev=$dev mock=$mock"
+            })
+            "gaid" -> report("gaid", guard {
+                // Reflection, because this is exactly how the real Play services library is called:
+                // a static method on AdvertisingIdClient that returns AdvertisingIdClient.Info.
+                val cls = Class.forName("com.google.android.gms.ads.identifier.AdvertisingIdClient")
+                val info = cls.getMethod("getAdvertisingIdInfo", Context::class.java).invoke(null, this)!!
+                val id = info.javaClass.getMethod("getId").invoke(info)
+                val limit = info.javaClass.getMethod("isLimitAdTrackingEnabled").invoke(info)
+                "id=$id limit=$limit"
+            })
+            "drm" -> report("drm", guard {
+                val drm = android.media.MediaDrm(java.util.UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"))
+                try {
+                    val bytes = drm.getPropertyByteArray(android.media.MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
+                    "len=${bytes.size} head=${bytes.take(8).joinToString("") { "%02x".format(it) }}"
+                } finally {
+                    drm.close()
+                }
+            })
             // Package visibility: without the old URI grant AppGuard must not be listed here.
             "packages" -> report("packages", guard {
                 val apps = packageManager.getInstalledApplications(0)

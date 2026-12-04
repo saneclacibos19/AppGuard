@@ -15,6 +15,7 @@ import io.github.imkamaran.appguard.policy.Resolution
 /** Per-process state shared by all hooks of one target app. */
 internal class HookRuntime(
     val packageName: String,
+    val classLoader: ClassLoader,
     private val source: RemotePolicySource,
     val audit: AuditClient,
 ) {
@@ -25,8 +26,14 @@ internal class HookRuntime(
         for (issue in initial.issues) {
             audit.record(AuditLevel.VERBOSE, Category.SYSTEM, "policy.issue", Mode.ALLOW, AuditAction.OBSERVED, Outcome.SUCCEEDED, issue)
         }
-        install(Feature.ANDROID_ID) { IdentifierHooks.installAndroidId(this) }
-        install(Feature.DEVICE_INFO) { IdentifierHooks.applyDeviceInfo(this, initial.effective) }
+        install(Feature.ANDROID_ID) {
+            IdentifierHooks.installAndroidId(this) + "; " +
+                IdentifierHooks.installAdvertisingId(this) + "; " +
+                IdentifierHooks.installDrm(this)
+        }
+        install(Feature.DEVICE_INFO) {
+            IdentifierHooks.applyDeviceInfo(this, initial.effective) + "; " + IdentifierHooks.installDeviceState(this)
+        }
         install(Feature.LOCATION) { LocationHooks.install(this) }
         install(Feature.CLIPBOARD) { ClipboardHooks.install(this) }
         install(Feature.SENSORS) { SensorHooks.install(this) }
