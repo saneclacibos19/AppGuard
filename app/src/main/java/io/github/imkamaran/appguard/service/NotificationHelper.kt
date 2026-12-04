@@ -14,8 +14,8 @@ object NotificationHelper {
     private val throttle = NotificationThrottle()
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL_ID, "Access blocked", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Alerts when a policy blocks an app's privacy access"
+        val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_blocked), NotificationManager.IMPORTANCE_LOW).apply {
+            description = context.getString(R.string.channel_blocked_desc)
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -29,7 +29,7 @@ object NotificationHelper {
             val id = (e.packageName + "|" + e.category.name).hashCode()
             val n = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("${e.category.label} access blocked")
+                .setContentTitle(context.getString(R.string.notif_access_blocked, e.category.label))
                 .setContentText(e.packageName)
                 .setSubText(e.api)
                 .setAutoCancel(true)

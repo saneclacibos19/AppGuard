@@ -91,11 +91,15 @@ import io.github.imkamaran.appguard.policy.VpnLoopbackPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.imkamaran.appguard.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
     val app = appGuard()
+    val context = LocalContext.current
     val config by app.policies.state.collectAsStateWithLifecycle()
     val auditVersion by app.audit.version.collectAsStateWithLifecycle()
     val info by produceState<InstalledApp?>(null, packageName) { value = app.apps.find(packageName) }
@@ -128,9 +132,9 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(info?.label ?: packageName, maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ed_back)) } },
                 actions = {
-                    if (stored != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete policy") }
+                    if (stored != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.ed_delete_policy)) }
                 },
             )
         },
@@ -156,13 +160,13 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(16.dp))
                         if (protectedReason != null) {
-                            StatusLine("AppGuard never hooks this package: $protectedReason", Tone.NEUTRAL)
+                            StatusLine(stringResource(R.string.ed_never_hooks, protectedReason ?: ""), Tone.NEUTRAL)
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Apply policy", style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(R.string.ed_apply_policy), style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        if (policy.enabled) "Settings below apply to this app." else "Off: the app keeps its normal behavior; settings below are kept.",
+                                        if (policy.enabled) stringResource(R.string.ed_settings_apply) else stringResource(R.string.ed_settings_off),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -171,7 +175,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             val active = resolution?.let { PolicySummary.activeCategories(it.effective) }.orEmpty()
                             if (active.isNotEmpty()) {
                                 Spacer(Modifier.height(12.dp))
-                                Text("Protected now", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.ed_protected_now), style = MaterialTheme.typography.labelLarge)
                                 Spacer(Modifier.height(6.dp))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     for (c in active) CategoryChip(c)
@@ -179,16 +183,16 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { showApplyTemplate = true }) { Text("Apply template") }
-                                OutlinedButton(onClick = { showSaveTemplate = true }) { Text("Save as template") }
+                                OutlinedButton(onClick = { showApplyTemplate = true }) { Text(stringResource(R.string.ed_apply_template)) }
+                                OutlinedButton(onClick = { showSaveTemplate = true }) { Text(stringResource(R.string.ed_save_template)) }
                             }
                         }
                     }
                 }
             }
             if (needsRestart) item {
-                SectionCard("Restart needed", icon = Icons.Filled.Refresh) {
-                    StatusLine("Policy changed since last app start. Force-stop the app for all changes to take effect.", Tone.WARN)
+                SectionCard(stringResource(R.string.ed_restart_needed), icon = Icons.Filled.Refresh) {
+                    StatusLine(stringResource(R.string.ed_restart_body), Tone.WARN)
                 }
             }
             if (editable) item {
@@ -196,43 +200,43 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     scope.launch {
                         val r = RootShell.forceStop(packageName)
                         snackbar.showSnackbar(
-                            if (r.isSuccess) "App stopped; its next start applies the policy."
-                            else "Could not stop the app: ${r.exceptionOrNull()?.message}",
+                            if (r.isSuccess) context.getString(R.string.ed_stopped)
+                            else context.getString(R.string.ed_stop_failed, r.exceptionOrNull()?.message ?: ""),
                         )
                     }
                 }
             }
             if (resolution != null && resolution.issues.isNotEmpty()) item {
-                SectionCard("Not applied") {
+                SectionCard(stringResource(R.string.ed_not_applied)) {
                     for (issue in resolution.issues) StatusLine(issue, Tone.WARN)
                 }
             }
             item { LocationSection(policy.location, editable, hooks) { loc -> update { it.copy(location = loc) } } }
             item {
-                SectionCard(Category.NETWORK.label, icon = AppIcons.forCategory(Category.NETWORK)) {
+                SectionCard(Category.NETWORK.label(), icon = AppIcons.forCategory(Category.NETWORK)) {
                     FeatureStatus(Feature.NETWORK, hooks)
-                    ModeSelector(networkOptions, policy.network.mode, editable) { m -> update { it.copy(network = it.network.copy(mode = m)) } }
+                    ModeSelector(networkOptions(), policy.network.mode, editable) { m -> update { it.copy(network = it.network.copy(mode = m)) } }
                     if (policy.network.mode == Mode.SIMULATE) {
                         val seed = policy.identifiers.seed
                         if (SyntheticIds.isValidSeed(seed)) {
-                            KeyValue("Network name", SyntheticIds.wifiSsid(packageName, seed))
-                            KeyValue("BSSID", SyntheticIds.wifiBssid(packageName, seed))
+                            KeyValue(stringResource(R.string.ed_network_name), SyntheticIds.wifiSsid(packageName, seed))
+                            KeyValue(stringResource(R.string.ed_bssid), SyntheticIds.wifiBssid(packageName, seed))
                             Text(
-                                "Derived from this app's identity; rotating the identity under Device identifiers changes it.",
+                                stringResource(R.string.ed_network_derived),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
-                            StatusLine("No identity seed yet; save the policy once to create one.", Tone.WARN)
+                            StatusLine(stringResource(R.string.ed_no_seed), Tone.WARN)
                         }
                     }
                 }
             }
             item {
-                SectionCard(Category.ISOLATION.label, icon = AppIcons.forCategory(Category.ISOLATION)) {
+                SectionCard(Category.ISOLATION.label(), icon = AppIcons.forCategory(Category.ISOLATION)) {
                     FeatureStatus(Feature.ISOLATION, hooks)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Empty profile", Modifier.weight(1f))
+                        Text(stringResource(R.string.ed_empty_profile), Modifier.weight(1f))
                         Switch(
                             checked = policy.isolation.emptyProfile,
                             enabled = editable,
@@ -240,25 +244,24 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         )
                     }
                     Text(
-                        "This app sees system apps only. Other installed apps disappear from its package queries, " +
-                            "as if it ran in an empty work profile. Sharing, the file picker and file access keep working.",
+                        stringResource(R.string.ed_empty_profile_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             item {
-                SectionCard(Category.VPN_VISIBILITY.label, icon = AppIcons.forCategory(Category.VPN_VISIBILITY)) {
+                SectionCard(Category.VPN_VISIBILITY.label(), icon = AppIcons.forCategory(Category.VPN_VISIBILITY)) {
                     FeatureStatus(Feature.VPN_VISIBILITY, hooks)
-                    ModeSelector(vpnOptions, if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->
+                    ModeSelector(vpnOptions(), if (policy.vpnVisibility.mode == Mode.RESTRICT) Mode.RESTRICT else Mode.DEFAULT, editable) { mode ->
                         update { it.copy(vpnVisibility = it.vpnVisibility.copy(mode = mode)) }
                     }
                     if (policy.vpnVisibility.mode == Mode.RESTRICT) {
                         Spacer(Modifier.height(8.dp))
-                        Text("VPN / proxy clients", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.ed_vpn_clients), style = MaterialTheme.typography.titleSmall)
                         if (policy.vpnVisibility.clients.isEmpty()) {
                             Text(
-                                "No client selected. Local proxy ports stay reachable from this app.",
+                                stringResource(R.string.ed_no_client),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -268,21 +271,21 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(client.label.ifBlank { client.packageName }, style = MaterialTheme.typography.bodyLarge)
-                                    Text(ports.ifBlank { "Hidden from this app; no local ports" }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                                    Text(ports.ifBlank { stringResource(R.string.ed_no_ports) }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                                 }
                                 if (editable) IconButton(onClick = {
                                     update { p ->
                                         p.copy(vpnVisibility = p.vpnVisibility.copy(clients = p.vpnVisibility.clients.filterNot { c -> c.packageName == client.packageName }))
                                     }
-                                }) { Icon(Icons.Filled.Delete, contentDescription = "Remove ${client.packageName}") }
+                                }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.ed_remove_client, client.packageName)) }
                             }
                         }
                         if (editable) {
-                            OutlinedButton(onClick = { showVpnPicker = true }) { Text("+ Add VPN / proxy client") }
+                            OutlinedButton(onClick = { showVpnPicker = true }) { Text(stringResource(R.string.ed_add_client)) }
                         }
                         vpnStatus.error?.let { StatusLine(it, Tone.WARN) }
                         if (vpnStatus.rules > 0 && vpnStatus.error == null) {
-                            Text("Blocked local ports in this policy set: ${vpnStatus.rules}.", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.ed_blocked_rules, vpnStatus.rules), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -294,11 +297,11 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 })
             }
             item {
-                SectionCard(Category.CONTACTS.label, icon = AppIcons.forCategory(Category.CONTACTS)) {
+                SectionCard(Category.CONTACTS.label(), icon = AppIcons.forCategory(Category.CONTACTS)) {
                     FeatureStatus(Feature.CONTACTS, hooks)
-                    ModeSelector(contactsOptions, policy.contacts.mode, editable) { m -> update { it.copy(contacts = it.contacts.copy(mode = m)) } }
+                    ModeSelector(contactsOptions(), policy.contacts.mode, editable) { m -> update { it.copy(contacts = it.contacts.copy(mode = m)) } }
                     Spacer(Modifier.height(8.dp))
-                    Text("Data hidden by Restrict", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ed_data_hidden), style = MaterialTheme.typography.titleSmall)
                     CheckGroup(ContactSources.ALL.map { Triple(it.id, it.label, it.description) }, policy.contacts.restrictedSources, editable) { id, on ->
                         update {
                             val s = it.contacts.restrictedSources
@@ -308,17 +311,17 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 }
             }
             item {
-                SectionCard(Category.CLIPBOARD.label, icon = AppIcons.forCategory(Category.CLIPBOARD)) {
+                SectionCard(Category.CLIPBOARD.label(), icon = AppIcons.forCategory(Category.CLIPBOARD)) {
                     FeatureStatus(Feature.CLIPBOARD, hooks)
-                    ModeSelector(clipboardOptions, policy.clipboard.mode, editable) { m -> update { it.copy(clipboard = it.clipboard.copy(mode = m)) } }
+                    ModeSelector(clipboardOptions(), policy.clipboard.mode, editable) { m -> update { it.copy(clipboard = it.clipboard.copy(mode = m)) } }
                 }
             }
             item {
-                SectionCard(Category.SENSORS.label, icon = AppIcons.forCategory(Category.SENSORS)) {
+                SectionCard(Category.SENSORS.label(), icon = AppIcons.forCategory(Category.SENSORS)) {
                     FeatureStatus(Feature.SENSORS, hooks)
-                    ModeSelector(sensorOptions, policy.sensors.mode, editable) { m -> update { it.copy(sensors = it.sensors.copy(mode = m)) } }
+                    ModeSelector(sensorOptions(), policy.sensors.mode, editable) { m -> update { it.copy(sensors = it.sensors.copy(mode = m)) } }
                     Spacer(Modifier.height(8.dp))
-                    Text("Sensor groups hidden by Restrict", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ed_sensor_hidden), style = MaterialTheme.typography.titleSmall)
                     CheckGroup(SensorGroups.ALL.map { Triple(it.id, it.label, it.description) }, policy.sensors.restrictedGroups, editable) { id, on ->
                         update {
                             val g = it.sensors.restrictedGroups
@@ -328,14 +331,14 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 }
             }
             item {
-                SectionCard("Crash-loop protection", icon = AppIcons.Shield) {
+                SectionCard(stringResource(R.string.ed_crash_guard), icon = AppIcons.Shield) {
                     FeatureStatus(Feature.CRASH_GUARD, hooks)
                 }
             }
             item {
-                SectionCard("Audit logging", icon = Icons.Filled.Notifications, subtitle ="Records intercepted calls for this app in the local audit log. Values are redacted unless redaction is turned off in Settings; clipboard contents and real identifiers are never recorded.") {
+                SectionCard(stringResource(R.string.ed_audit), icon = Icons.Filled.Notifications, subtitle = stringResource(R.string.ed_audit_sub)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Log events for this app", Modifier.weight(1f))
+                        Text(stringResource(R.string.ed_audit_toggle), Modifier.weight(1f))
                         Switch(checked = policy.auditEnabled, enabled = editable, onCheckedChange = { on -> update { it.copy(auditEnabled = on) } })
                     }
                 }
@@ -366,16 +369,16 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete policy?") },
-            text = { Text("All settings for this app, including its synthetic identity, are removed. The app gets its original behavior.") },
+            title = { Text(stringResource(R.string.ed_delete_title)) },
+            text = { Text(stringResource(R.string.ed_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     app.policies.removePolicy(packageName)
                     onBack()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
@@ -383,10 +386,10 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
         val templates = Templates.all(config.templates)
         AlertDialog(
             onDismissRequest = { showApplyTemplate = false },
-            title = { Text("Apply template") },
+            title = { Text(stringResource(R.string.ed_apply_template)) },
             text = {
                 Column {
-                    if (templates.isEmpty()) Text("No templates available.", style = MaterialTheme.typography.bodySmall)
+                    if (templates.isEmpty()) Text(stringResource(R.string.ed_no_templates), style = MaterialTheme.typography.bodySmall)
                     for (t in templates) {
                         Row(
                             Modifier.fillMaxWidth().clickable {
@@ -401,7 +404,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showApplyTemplate = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { showApplyTemplate = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
@@ -409,12 +412,12 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
         var name by remember { mutableStateOf(info?.label ?: packageName) }
         AlertDialog(
             onDismissRequest = { showSaveTemplate = false },
-            title = { Text("Save as template") },
+            title = { Text(stringResource(R.string.ed_save_template)) },
             text = {
                 Column {
-                    Text("Save the current settings as a reusable template.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.ed_save_template_desc), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Template name") }, singleLine = true)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.ed_template_name)) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -426,9 +429,9 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         scope.launch { snackbar.showSnackbar("Saved \"${t.name}\"") }
                     },
                     enabled = name.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.ed_save)) }
             },
-            dismissButton = { TextButton(onClick = { showSaveTemplate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showSaveTemplate = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -471,19 +474,19 @@ private fun CheckGroup(items: List<Triple<String, String, String>>, selected: Se
 @Composable
 private fun TelephonySection(policy: AppPolicy, editable: Boolean, hooks: List<HookStatus>, onChange: (TelephonyPolicy) -> Unit) {
     val t = policy.telephony
-    SectionCard(Category.TELEPHONY.label, icon = AppIcons.forCategory(Category.TELEPHONY)) {
+    SectionCard(Category.TELEPHONY.label(), icon = AppIcons.forCategory(Category.TELEPHONY)) {
         FeatureStatus(Feature.TELEPHONY, hooks)
-        ModeSelector(telephonyOptions, t.mode, editable) { m -> onChange(t.copy(mode = m)) }
+        ModeSelector(telephonyOptions(), t.mode, editable) { m -> onChange(t.copy(mode = m)) }
         if (t.mode == Mode.SIMULATE) {
             var open by remember { mutableStateOf(false) }
             val selected = CarrierProfiles.byId(t.carrierProfile)
             ExposedDropdownMenuBox(expanded = open, onExpandedChange = { if (editable) open = it }) {
                 OutlinedTextField(
-                    value = selected?.label ?: "Unknown carrier",
+                    value = selected?.label ?: stringResource(R.string.ed_unknown_carrier),
                     onValueChange = {},
                     readOnly = true,
                     enabled = editable,
-                    label = { Text("Carrier") },
+                    label = { Text(stringResource(R.string.ed_carrier)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
                     modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                 )
@@ -501,9 +504,9 @@ private fun TelephonySection(policy: AppPolicy, editable: Boolean, hooks: List<H
             }
             if (selected != null) {
                 Spacer(Modifier.height(6.dp))
-                KeyValue("Operator", "${selected.name} (${selected.mccMnc})")
-                KeyValue("Country", selected.countryIso.uppercase())
-                KeyValue("Phone number", "hidden")
+                KeyValue(stringResource(R.string.ed_operator), "${selected.name} (${selected.mccMnc})")
+                KeyValue(stringResource(R.string.ed_country), selected.countryIso.uppercase())
+                KeyValue(stringResource(R.string.ed_phone), "hidden")
             }
         }
     }
@@ -511,26 +514,26 @@ private fun TelephonySection(policy: AppPolicy, editable: Boolean, hooks: List<H
 
 @Composable
 private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, onRestart: () -> Unit) {
-    SectionCard("Runtime status", icon = AppIcons.VerifiedUser, subtitle ="Reported by the app's own process when it starts with an enabled policy.") {
+    SectionCard(stringResource(R.string.ed_runtime), icon = AppIcons.VerifiedUser, subtitle = stringResource(R.string.ed_runtime_sub)) {
         when {
-            !ModuleStatus.isActive -> StatusLine("Module not active; nothing is enforced.", Tone.BAD)
-            !enabled -> StatusLine("Policy is off; the app is not modified.", Tone.NEUTRAL)
+            !ModuleStatus.isActive -> StatusLine(stringResource(R.string.ed_module_off), Tone.BAD)
+            !enabled -> StatusLine(stringResource(R.string.ed_policy_off), Tone.NEUTRAL)
             hooks.isEmpty() -> StatusLine(
-                "No report from this app yet. Make sure it is in AppGuard's scope in the LSPosed/Vector manager, then restart it.",
+                stringResource(R.string.ed_no_report),
                 Tone.WARN,
             )
             else -> {
                 val last = hooks.maxOf { it.timestamp }
                 val failed = hooks.filter { !it.installed }
-                StatusLine("Last start reported at ${formatTime(last)} (pid ${hooks.maxBy { it.timestamp }.pid}).", if (failed.isEmpty()) Tone.GOOD else Tone.WARN)
-                for (f in failed) StatusLine("${f.feature}: ${f.detail}", Tone.BAD)
+                StatusLine(stringResource(R.string.ed_last_start, formatTime(last), hooks.maxBy { it.timestamp }.pid), if (failed.isEmpty()) Tone.GOOD else Tone.WARN)
+                for (f in failed) StatusLine(stringResource(R.string.ed_hook_line, f.feature, f.detail), Tone.BAD)
             }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = onRestart, enabled = enabled) {
             Icon(Icons.Filled.Refresh, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Force-stop app (root)")
+            Text(stringResource(R.string.ed_force_stop))
         }
     }
 }
@@ -539,78 +542,87 @@ private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, onRestart: ()
 @Composable
 private fun FeatureStatus(feature: Feature, hooks: List<HookStatus>) {
     when (feature.implementation) {
-        Implementation.VERIFIED -> StatusLine("Enforcement verified: ${feature.verifiedOn}", Tone.GOOD)
-        Implementation.UNVERIFIED -> StatusLine("Implemented; enforcement not yet verified on a device.", Tone.WARN)
-        Implementation.NOT_IMPLEMENTED -> StatusLine("Not implemented in this build. These controls have no effect.", Tone.NEUTRAL)
+        Implementation.VERIFIED -> StatusLine(stringResource(R.string.ed_verified, feature.verifiedOn), Tone.GOOD)
+        Implementation.UNVERIFIED -> StatusLine(stringResource(R.string.ed_unverified), Tone.WARN)
+        Implementation.NOT_IMPLEMENTED -> StatusLine(stringResource(R.string.ed_not_implemented), Tone.NEUTRAL)
     }
     if (feature.implementation != Implementation.NOT_IMPLEMENTED) {
         val h = hooks.firstOrNull { it.feature == feature.name }
         when {
-            h == null -> StatusLine("Hooks: no report from this app yet.", Tone.NEUTRAL)
-            h.installed -> StatusLine("Hooks installed at ${formatTime(h.timestamp)}: ${h.detail}", Tone.GOOD)
-            else -> StatusLine("Hooks failed to install: ${h.detail}", Tone.BAD)
+            h == null -> StatusLine(stringResource(R.string.ed_no_hooks), Tone.NEUTRAL)
+            h.installed -> StatusLine(stringResource(R.string.ed_hooks_ok, formatTime(h.timestamp), h.detail), Tone.GOOD)
+            else -> StatusLine(stringResource(R.string.ed_hooks_failed, h.detail), Tone.BAD)
         }
     }
-    Expandable("Interception points & limitations") {
+    Expandable(stringResource(R.string.ed_interception)) {
         for (p in feature.interceptionPoints) Bullet(p)
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         for (l in feature.limitations) Bullet(l)
     }
 }
 
-private val locationOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the location default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Do not modify location results."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Last-known location returns nothing; current-location requests get no fix; update requests are not registered."),
-    ModeOption(Mode.SIMULATE, "Simulate", "Return the test location below from LocationManager instead of the device's position."),
+@Composable
+private fun locationOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_loc_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_loc_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_loc_restrict)),
+    ModeOption(Mode.SIMULATE, stringResource(R.string.mode_simulate), stringResource(R.string.ed_loc_simulate)),
 )
-private val androidIdOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the identifier default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Return the real, already app-scoped Android ID."),
-    ModeOption(Mode.SIMULATE, "Simulate", "Return a stable synthetic Android ID derived from this app's identity seed."),
+@Composable
+private fun androidIdOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_id_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_android_allow)),
+    ModeOption(Mode.SIMULATE, stringResource(R.string.mode_simulate), stringResource(R.string.ed_android_simulate)),
 )
-private val deviceInfoOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the identifier default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Report the real manufacturer, brand, model, device and product."),
-    ModeOption(Mode.SIMULATE, "Simulate", "Report the selected device profile in android.os.Build (applies at next app start)."),
+@Composable
+private fun deviceInfoOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_id_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_device_allow)),
+    ModeOption(Mode.SIMULATE, stringResource(R.string.mode_simulate), stringResource(R.string.ed_device_simulate)),
 )
-private val clipboardOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the clipboard default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Do not modify clipboard reads."),
-    ModeOption(Mode.RESTRICT, "Restrict", "The app's own clipboard reads see an empty clipboard. Copying, and pasting via the keyboard, keep working."),
+@Composable
+private fun clipboardOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_clip_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_clip_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_clip_restrict)),
 )
-private val vpnOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Do not modify VPN information."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Report an ordinary network, hide the clients chosen below, and block their local ports. Routing is unchanged."),
+@Composable
+private fun vpnOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_vpn_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_vpn_restrict)),
 )
-private val networkOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the network default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Do not modify Wi-Fi details."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Hide the Wi-Fi name, router address, nearby networks and local IP, as Android does for apps without location permission."),
-    ModeOption(Mode.SIMULATE, "Simulate", "Report a stable made-up router name and address for this app; nearby-network scans are empty."),
+@Composable
+private fun networkOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_net_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_net_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_net_restrict)),
+    ModeOption(Mode.SIMULATE, stringResource(R.string.mode_simulate), stringResource(R.string.ed_net_simulate)),
 )
-private val contactsOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the contacts default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Do not modify contacts, call log or calendar reads."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Reads of the data selected below return no entries, as if it were empty. Nothing is deleted."),
+@Composable
+private fun contactsOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_contacts_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_contacts_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_contacts_restrict)),
 )
-private val telephonyOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the phone & SIM default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow", "Do not modify carrier, SIM or phone-number reads."),
-    ModeOption(Mode.RESTRICT, "Restrict", "Look like no SIM is inserted: no carrier, country or phone number. Calls and mobile data keep working."),
-    ModeOption(Mode.SIMULATE, "Simulate", "Report the carrier chosen below; the phone number stays hidden."),
+@Composable
+private fun telephonyOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_tel_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_tel_allow)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_tel_restrict)),
+    ModeOption(Mode.SIMULATE, stringResource(R.string.mode_simulate), stringResource(R.string.ed_tel_simulate)),
 )
-private val sensorOptions = listOf(
-    ModeOption(Mode.DEFAULT, "Default", "Use the sensor default from Settings (Allow unless changed)."),
-    ModeOption(Mode.ALLOW, "Allow (audit only)", "Sensor data is untouched; sensor registrations are recorded in the audit log."),
-    ModeOption(Mode.RESTRICT, "Restrict", "The selected sensor groups look absent: hidden from sensor lists and registration fails."),
+@Composable
+private fun sensorOptions() = listOf(
+    ModeOption(Mode.DEFAULT, stringResource(R.string.mode_default), stringResource(R.string.ed_sens_default)),
+    ModeOption(Mode.ALLOW, stringResource(R.string.mode_allow), stringResource(R.string.ed_sens_allow_desc)),
+    ModeOption(Mode.RESTRICT, stringResource(R.string.mode_restrict), stringResource(R.string.ed_sens_restrict)),
 )
 
 @Composable
 private fun LocationSection(loc: LocationPolicy, editable: Boolean, hooks: List<HookStatus>, onChange: (LocationPolicy) -> Unit) {
-    SectionCard(Category.LOCATION.label, icon = AppIcons.forCategory(Category.LOCATION)) {
+    SectionCard(Category.LOCATION.label(), icon = AppIcons.forCategory(Category.LOCATION)) {
         FeatureStatus(Feature.LOCATION, hooks)
-        ModeSelector(locationOptions, loc.mode, editable) { m -> onChange(loc.copy(mode = m)) }
+        ModeSelector(locationOptions(), loc.mode, editable) { m -> onChange(loc.copy(mode = m)) }
         if (loc.mode == Mode.SIMULATE) {
             Spacer(Modifier.height(8.dp))
             LocationEditor(loc, editable, onChange)
@@ -630,23 +642,23 @@ private fun LocationEditor(loc: LocationPolicy, editable: Boolean, onChange: (Lo
     val accV = acc.trim().takeIf { it.isNotEmpty() }?.toFloatOrNull()
     val altV = alt.trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
     val parseErrors = buildList {
-        if (latV == null) add("Latitude is not a number.")
-        if (lonV == null) add("Longitude is not a number.")
-        if (acc.isNotBlank() && accV == null) add("Accuracy is not a number.")
-        if (alt.isNotBlank() && altV == null) add("Altitude is not a number.")
+        if (latV == null) add(stringResource(R.string.ed_lat_err))
+        if (lonV == null) add(stringResource(R.string.ed_lon_err))
+        if (acc.isNotBlank() && accV == null) add(stringResource(R.string.ed_acc_err))
+        if (alt.isNotBlank() && altV == null) add(stringResource(R.string.ed_alt_err))
     }
     val errors = parseErrors.ifEmpty { LocationSpec.validate(latV!!, lonV!!, accV, altV) }
     val dirty = latV != loc.latitude || lonV != loc.longitude || accV != loc.accuracyMeters || altV != loc.altitudeMeters
 
-    StatusPill("Simulated location: ${loc.latitude}, ${loc.longitude}", Tone.WARN)
+    StatusPill(stringResource(R.string.ed_location_saved, loc.latitude.toString(), loc.longitude.toString()), Tone.WARN)
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField("Latitude", lat, editable, Modifier.weight(1f)) { lat = it }
-        NumberField("Longitude", lon, editable, Modifier.weight(1f)) { lon = it }
+        NumberField(stringResource(R.string.ed_latitude), lat, editable, Modifier.weight(1f)) { lat = it }
+        NumberField(stringResource(R.string.ed_longitude), lon, editable, Modifier.weight(1f)) { lon = it }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField("Accuracy m (opt.)", acc, editable, Modifier.weight(1f)) { acc = it }
-        NumberField("Altitude m (opt.)", alt, editable, Modifier.weight(1f)) { alt = it }
+        NumberField(stringResource(R.string.ed_accuracy), acc, editable, Modifier.weight(1f)) { acc = it }
+        NumberField(stringResource(R.string.ed_altitude), alt, editable, Modifier.weight(1f)) { alt = it }
     }
     for (e in errors) StatusLine(e, Tone.BAD)
     if (errors.isEmpty() && latV == 0.0 && lonV == 0.0) StatusLine("0, 0 is in the Atlantic Ocean; apps may treat it as \"no location\".", Tone.WARN)
@@ -654,7 +666,7 @@ private fun LocationEditor(loc: LocationPolicy, editable: Boolean, onChange: (Lo
     Button(
         onClick = { onChange(loc.copy(latitude = latV!!, longitude = lonV!!, accuracyMeters = accV, altitudeMeters = altV)) },
         enabled = editable && errors.isEmpty() && dirty,
-    ) { Text("Save location") }
+    ) { Text(stringResource(R.string.ed_save_location)) }
 }
 
 @Composable
@@ -680,36 +692,35 @@ private fun IdentifierSection(
     onRotate: () -> Unit,
 ) {
     val ids = policy.identifiers
-    SectionCard("Device identifiers", icon = AppIcons.forCategory(Category.IDENTIFIERS)) {
-        Text("Android ID", style = MaterialTheme.typography.titleSmall)
+    SectionCard(stringResource(R.string.ed_device_identifiers), icon = AppIcons.forCategory(Category.IDENTIFIERS)) {
+        Text(stringResource(R.string.ed_android_id), style = MaterialTheme.typography.titleSmall)
         FeatureStatus(Feature.ANDROID_ID, hooks)
-        ModeSelector(androidIdOptions, ids.androidId, editable) { m -> onChange(ids.copy(androidId = m)) }
+        ModeSelector(androidIdOptions(), ids.androidId, editable) { m -> onChange(ids.copy(androidId = m)) }
         if (ids.androidId == Mode.SIMULATE) {
-            val preview = if (SyntheticIds.isValidSeed(ids.seed)) SyntheticIds.androidId(policy.packageName, ids.seed) else "(no identity seed yet)"
-            KeyValue("App will read", preview)
-            TextButton(onClick = onRotate, enabled = editable) { Text("Rotate identity (new stable value)") }
+            val preview = if (SyntheticIds.isValidSeed(ids.seed)) SyntheticIds.androidId(policy.packageName, ids.seed) else stringResource(R.string.ed_no_seed_short)
+            KeyValue(stringResource(R.string.ed_app_will_read), preview)
+            TextButton(onClick = onRotate, enabled = editable) { Text(stringResource(R.string.ed_rotate)) }
             Text(
-                "Covers the advertising ID too: the app reads a zero id with limit tracking on. " +
-                    "The DRM device id changes as well, so licences already downloaded by the app may need to be refreshed.",
+                stringResource(R.string.ed_sim_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        Text("Device model & manufacturer", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.ed_device_model), style = MaterialTheme.typography.titleSmall)
         FeatureStatus(Feature.DEVICE_INFO, hooks)
-        ModeSelector(deviceInfoOptions, ids.deviceInfo, editable) { m -> onChange(ids.copy(deviceInfo = m)) }
+        ModeSelector(deviceInfoOptions(), ids.deviceInfo, editable) { m -> onChange(ids.copy(deviceInfo = m)) }
         if (ids.deviceInfo == Mode.SIMULATE) {
             var open by remember { mutableStateOf(false) }
             val selected = DeviceProfiles.byId(ids.deviceProfile)
             ExposedDropdownMenuBox(expanded = open, onExpandedChange = { if (editable) open = it }) {
                 OutlinedTextField(
-                    value = selected?.label ?: "Unknown profile",
+                    value = selected?.label ?: stringResource(R.string.ed_unknown_profile),
                     onValueChange = {},
                     readOnly = true,
                     enabled = editable,
-                    label = { Text("Device profile") },
+                    label = { Text(stringResource(R.string.ed_device_profile)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
                     modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                 )

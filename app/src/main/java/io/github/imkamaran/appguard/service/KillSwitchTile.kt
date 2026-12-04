@@ -3,6 +3,7 @@ package io.github.imkamaran.appguard.service
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.imkamaran.appguard.AppGuardApp
+import io.github.imkamaran.appguard.R
 
 class KillSwitchTile : TileService() {
     override fun onStartListening() {
@@ -23,8 +24,8 @@ class KillSwitchTile : TileService() {
         val enabled = app.policies.state.value.global.masterEnabled
         qsTile?.apply {
             state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            label = "AppGuard"
-            subtitle = if (enabled) "Enforcing" else "Paused"
+            label = getString(R.string.tile_label)
+            subtitle = if (enabled) getString(R.string.tile_enforcing) else getString(R.string.tile_paused)
             updateTile()
         }
     }

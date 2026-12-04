@@ -54,6 +54,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import io.github.imkamaran.appguard.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 private const val REPORT_DAYS = 7
 
@@ -109,41 +112,45 @@ fun HomeScreen(modifier: Modifier, onOpenApp: (String) -> Unit, onOpenTab: (Scre
             )
         }
         if (publish.error != null || (!publish.remoteAvailable && ModuleStatus.isActive)) item {
-            SectionCard("Configuration not shared", icon = Icons.Filled.Warning) {
-                StatusLine(publish.error ?: "Scoped apps cannot read the configuration yet.", Tone.BAD)
+            SectionCard(stringResource(R.string.home_not_shared_title), icon = Icons.Filled.Warning) {
+                StatusLine(publish.error ?: stringResource(R.string.home_not_shared_body), Tone.BAD)
             }
         }
         item {
-            SectionCard("What's protected", subtitle = "Apps whose policy changes each kind of data.") {
+            SectionCard(stringResource(R.string.home_whats_protected), subtitle = stringResource(R.string.home_whats_protected_sub)) {
                 CoverageGrid(perCategory, onClick = { onOpenTab(Screen.Apps) })
             }
         }
         item { PrivacyReportCard(report, tz) }
         item {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Recently protected", style =MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onOpenTab(Screen.Audit) }) { Text("See all") }
+                Text(stringResource(R.string.home_recent), style =MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onOpenTab(Screen.Audit) }) { Text(stringResource(R.string.home_see_all)) }
             }
         }
         if (recent.isEmpty()) item {
             EmptyState(
                 AppIcons.Shield,
-                "Nothing blocked yet",
-                "Accesses that a policy restricts or replaces appear here. The audit log also lists calls that were only observed.",
+                stringResource(R.string.home_nothing_title),
+                stringResource(R.string.home_nothing_body),
             )
         }
         items(recent) { e -> RecentEventRow(e, onClick = { onOpenApp(e.packageName) }) }
         item {
-            SectionCard("Help") {
-                Expandable("Troubleshooting") {
-                    Bullet("A policy applies only if the app is also ticked in AppGuard's scope in the LSPosed/Vector manager.")
-                    Bullet("Most hooks are installed when the app process starts: force-stop the app after enabling its policy.")
-                    Bullet("Each policy page shows whether hooks initialized in that app and when they last reported.")
-                    Bullet("If an app misbehaves, switch its policy off (or use the kill switch); the app keeps its normal behavior on next start.")
+            SectionCard(stringResource(R.string.home_help)) {
+                Expandable(stringResource(R.string.home_troubleshooting)) {
+                    Bullet(stringResource(R.string.home_tip_scope))
+                    Bullet(stringResource(R.string.home_tip_restart))
+                    Bullet(stringResource(R.string.home_tip_reports))
+                    Bullet(stringResource(R.string.home_tip_misbehaves))
                 }
                 Text(
-                    "Hook API ${ModuleStatus.hookApiVersion.takeIf { ModuleStatus.isActive } ?: "-"} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})" +
-                        (publish.lastPublishedAt.takeIf { it > 0 }?.let { " · config shared ${formatTime(it)}" } ?: ""),
+                    stringResource(
+                        R.string.home_hook_api,
+                        (ModuleStatus.hookApiVersion.takeIf { ModuleStatus.isActive }?.toString() ?: "-"),
+                        Build.VERSION.RELEASE,
+                        Build.VERSION.SDK_INT,
+                    ) + (publish.lastPublishedAt.takeIf { it > 0 }?.let { stringResource(R.string.home_config_shared, formatTime(it)) } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 12.dp, top = 4.dp),
@@ -159,14 +166,13 @@ private fun HeroCard(moduleActive: Boolean, enforcing: Boolean, protectedApps: I
     data class Look(val container: Color, val content: Color, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val body: String)
     val look = when {
         !moduleActive -> Look(
-            cs.errorContainer, cs.onErrorContainer, Icons.Filled.Warning, "Module not active",
-            "Enable AppGuard in the LSPosed/Vector manager, then force-stop and reopen AppGuard.",
+            cs.errorContainer, cs.onErrorContainer, Icons.Filled.Warning,
+            stringResource(R.string.home_module_inactive), stringResource(R.string.home_module_inactive_body),
         )
-        !enforcing -> Look(cs.tertiaryContainer, cs.onTertiaryContainer, AppIcons.Pause, "Protection paused", "All policies are off until you resume.")
+        !enforcing -> Look(cs.tertiaryContainer, cs.onTertiaryContainer, AppIcons.Pause, stringResource(R.string.home_paused), stringResource(R.string.home_paused_body))
         else -> Look(
-            cs.primaryContainer, cs.onPrimaryContainer, AppIcons.VerifiedUser, "Protection active",
-            if (protectedApps == 0) "No app has an active policy yet. Open Apps to choose what each app can see."
-            else "Your policies are being enforced.",
+            cs.primaryContainer, cs.onPrimaryContainer, AppIcons.VerifiedUser, stringResource(R.string.home_active),
+            if (protectedApps == 0) stringResource(R.string.home_none_enabled) else stringResource(R.string.home_enforced),
         )
     }
     Card(
@@ -186,15 +192,15 @@ private fun HeroCard(moduleActive: Boolean, enforcing: Boolean, protectedApps: I
             if (moduleActive) {
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HeroStat("$protectedApps", "protected apps", look.content, Modifier.weight(1f))
-                    HeroStat("$weeklyEvents", "events this week", look.content, Modifier.weight(1f))
+                    HeroStat("$protectedApps", pluralStringResource(R.plurals.apps_protected, protectedApps), look.content, Modifier.weight(1f))
+                    HeroStat("$weeklyEvents", pluralStringResource(R.plurals.events_this_week, weeklyEvents), look.content, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = look.content.copy(alpha = 0.15f))
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Enforce policies", style = MaterialTheme.typography.titleSmall)
-                        Text("Kill switch: off pauses every policy within seconds.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.home_enforce), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.home_kill_hint), style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(checked = enforcing, onCheckedChange = onToggle)
                 }
@@ -236,11 +242,11 @@ private fun CoverageGrid(counts: Map<Category, Int>, onClick: () -> Unit) {
                         )
                         Column {
                             Text(
-                                if (c == Category.CONTACTS) "Contacts" else c.label,
+                                if (c == Category.CONTACTS) stringResource(R.string.home_contacts_short) else c.label(),
                                 style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                when (n) { 0 -> "Not limited"; 1 -> "1 app"; else -> "$n apps" },
+                                if (n == 0) stringResource(R.string.home_not_limited) else pluralStringResource(R.plurals.apps_in_category, n, n),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (on) cs.onSecondaryContainer else cs.onSurfaceVariant,
                             )
@@ -263,7 +269,7 @@ private fun PrivacyReportCard(report: IntArray, tz: TimeZone) {
         (0 until REPORT_DAYS).map { fmt.format(Date(cal.timeInMillis)).also { cal.add(Calendar.DAY_OF_YEAR, 1) } }
     }
     val cs = MaterialTheme.colorScheme
-    SectionCard("Privacy report", subtitle = "${report.sum()} events in the last $REPORT_DAYS days") {
+    SectionCard(stringResource(R.string.home_privacy_report), subtitle = stringResource(R.string.home_report_summary, report.sum(), REPORT_DAYS)) {
         Row(Modifier.fillMaxWidth().height(128.dp), verticalAlignment = Alignment.Bottom) {
             for (i in 0 until REPORT_DAYS) {
                 val today = i == REPORT_DAYS - 1
@@ -299,7 +305,7 @@ private fun RecentEventRow(e: AuditEvent, onClick: () -> Unit) {
         else -> cs.surfaceVariant to cs.onSurfaceVariant
     }
     ListItem(
-        overlineContent = { Text("${e.category.label} · ${e.action.label()}") },
+        overlineContent = { Text("${e.category.label()} · ${e.action.label()}") },
         headlineContent = { Text(e.api, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Text(
@@ -314,11 +320,3 @@ private fun RecentEventRow(e: AuditEvent, onClick: () -> Unit) {
     )
 }
 
-fun AuditAction.label(): String = when (this) {
-    AuditAction.OBSERVED -> "Observed"
-    AuditAction.RESTRICTED -> "Restricted"
-    AuditAction.SIMULATED -> "Simulated"
-    AuditAction.HOOK_INSTALLED -> "Hook installed"
-    AuditAction.HOOK_FAILED -> "Hook failed"
-    AuditAction.HOOK_ERROR -> "Hook error"
-}

@@ -61,16 +61,22 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import io.github.imkamaran.appguard.R
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 
-private enum class Range(val label: String, val millis: Long) {
-    HOUR("1 h", 3_600_000L), DAY("24 h", 86_400_000L), WEEK("7 days", 7 * 86_400_000L), ALL("All", 0L)
+private enum class Range(@StringRes val labelRes: Int, val millis: Long) {
+    HOUR(R.string.audit_range_1h, 3_600_000L),
+    DAY(R.string.audit_range_24h, 86_400_000L),
+    WEEK(R.string.audit_range_7d, 7 * 86_400_000L),
+    ALL(R.string.audit_range_all, 0L),
 }
 
-private enum class ActionFilter(val label: String, val actions: Set<AuditAction>) {
-    ANY("Any action", emptySet()),
-    MODIFIED("Modified", setOf(AuditAction.RESTRICTED, AuditAction.SIMULATED)),
-    OBSERVED("Observed", setOf(AuditAction.OBSERVED)),
-    HOOKS("Hook status", setOf(AuditAction.HOOK_INSTALLED, AuditAction.HOOK_FAILED, AuditAction.HOOK_ERROR)),
+private enum class ActionFilter(@StringRes val labelRes: Int, val actions: Set<AuditAction>) {
+    ANY(R.string.audit_action_any, emptySet()),
+    MODIFIED(R.string.audit_action_modified, setOf(AuditAction.RESTRICTED, AuditAction.SIMULATED)),
+    OBSERVED(R.string.audit_action_observed, setOf(AuditAction.OBSERVED)),
+    HOOKS(R.string.audit_action_hooks, setOf(AuditAction.HOOK_INSTALLED, AuditAction.HOOK_FAILED, AuditAction.HOOK_ERROR)),
 }
 
 @Composable
@@ -115,7 +121,7 @@ fun AuditScreen(modifier: Modifier) {
                     all.size
                 }
             }
-            snackbar.showSnackbar(result.fold({ "Exported $it events." }, { "Export failed: ${it.message}" }))
+            snackbar.showSnackbar(result.fold({ context.getString(R.string.audit_exported, it) }, { context.getString(R.string.audit_export_failed, it.message ?: "") }))
         }
     }
 
@@ -131,18 +137,18 @@ fun AuditScreen(modifier: Modifier) {
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Search package, API, detail") },
+                    placeholder = { Text(stringResource(R.string.audit_search)) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") } },
+                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.audit_clear_search)) } },
                     singleLine = true,
                 )
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.audit_more)) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Export JSON") }, onClick = { menu = false; jsonLauncher.launch("appguard-audit-$stamp.json") })
-                        DropdownMenuItem(text = { Text("Export CSV") }, onClick = { menu = false; csvLauncher.launch("appguard-audit-$stamp.csv") })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_json)) }, onClick = { menu = false; jsonLauncher.launch("appguard-audit-$stamp.json") })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_csv)) }, onClick = { menu = false; csvLauncher.launch("appguard-audit-$stamp.csv") })
                         DropdownMenuItem(
-                            text = { Text("Delete events…") },
+                            text = { Text(stringResource(R.string.audit_delete_events)) },
                             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                             onClick = { menu = false; confirmClear = true },
                         )
@@ -159,19 +165,19 @@ fun AuditScreen(modifier: Modifier) {
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (r in Range.entries) FilterChip(selected = range == r, onClick = { range = r }, label = { Text(r.label) })
-                for (a in ActionFilter.entries) FilterChip(selected = action == a, onClick = { action = a }, label = { Text(a.label) })
+                for (r in Range.entries) FilterChip(selected = range == r, onClick = { range = r }, label = { Text(stringResource(r.labelRes)) })
+                for (a in ActionFilter.entries) FilterChip(selected = action == a, onClick = { action = a }, label = { Text(stringResource(a.labelRes)) })
                 Box {
-                    FilterChip(selected = pkg != null, onClick = { pkgMenu = true }, label = { Text(pkg ?: "All apps", maxLines = 1) })
+                    FilterChip(selected = pkg != null, onClick = { pkgMenu = true }, label = { Text(pkg ?: stringResource(R.string.audit_all_apps), maxLines = 1) })
                     DropdownMenu(expanded = pkgMenu, onDismissRequest = { pkgMenu = false }) {
-                        DropdownMenuItem(text = { Text("All apps") }, onClick = { pkg = null; pkgMenu = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_all_apps)) }, onClick = { pkg = null; pkgMenu = false })
                         for (p in packages) DropdownMenuItem(text = { Text(p) }, onClick = { pkg = p; pkgMenu = false })
                     }
                 }
             }
             if (events.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text("No matching events.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.audit_no_events), style = MaterialTheme.typography.bodyMedium)
                 }
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -202,35 +208,35 @@ fun AuditScreen(modifier: Modifier) {
             title = { Text(e.action.label(), fontWeight = FontWeight.SemiBold) },
             text = {
                 Column {
-                    KeyValue("Time", formatTime(e.timestamp))
-                    KeyValue("App", e.packageName)
-                    KeyValue("Process id", e.pid.toString())
-                    KeyValue("Category", e.category.label)
-                    KeyValue("API / event", e.api)
-                    KeyValue("Policy", e.policy.name)
-                    KeyValue("Action", e.action.name)
-                    KeyValue("Outcome", e.outcome.name)
-                    KeyValue("Occurrences", e.count.toString())
-                    if (e.detail.isNotEmpty()) KeyValue("Detail", e.detail)
+                    KeyValue(stringResource(R.string.audit_col_time), formatTime(e.timestamp))
+                    KeyValue(stringResource(R.string.audit_col_app), e.packageName)
+                    KeyValue(stringResource(R.string.audit_col_pid), e.pid.toString())
+                    KeyValue(stringResource(R.string.audit_col_category), e.category.label())
+                    KeyValue(stringResource(R.string.audit_col_api), e.api)
+                    KeyValue(stringResource(R.string.audit_col_policy), e.policy.label())
+                    KeyValue(stringResource(R.string.audit_col_action), e.action.label())
+                    KeyValue(stringResource(R.string.audit_col_outcome), e.outcome.label())
+                    KeyValue(stringResource(R.string.audit_col_count), e.count.toString())
+                    if (e.detail.isNotEmpty()) KeyValue(stringResource(R.string.audit_col_detail), e.detail)
                 }
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(stringResource(R.string.audit_close)) } },
         )
     }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text(if (pkg == null) "Delete all events?" else "Delete events for $pkg?") },
-            text = { Text("Deleted events cannot be recovered. Hook status for the affected apps is reset too.") },
+            title = { Text(if (pkg == null) stringResource(R.string.audit_delete_all_title) else stringResource(R.string.audit_delete_pkg_title, pkg!!)) },
+            text = { Text(stringResource(R.string.audit_delete_warning)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
                     val target = pkg
                     scope.launch { withContext(Dispatchers.IO) { app.audit.clear(target) } }
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -242,5 +248,5 @@ private fun OutcomePill(e: AuditEvent) {
         io.github.imkamaran.appguard.policy.Outcome.FAILED -> Tone.BAD
         io.github.imkamaran.appguard.policy.Outcome.UNDETERMINED -> Tone.WARN
     }
-    StatusPill(e.outcome.name.lowercase(), tone)
+    StatusPill(e.outcome.label(), tone)
 }

@@ -46,8 +46,16 @@ import io.github.imkamaran.appguard.policy.RestartAdvisor
 import io.github.imkamaran.appguard.policy.Templates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.imkamaran.appguard.R
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 
-private enum class AppFilter(val label: String) { ALL("All"), POLICY("With policy"), USER("User apps"), SYSTEM("System apps") }
+private enum class AppFilter(@StringRes val labelRes: Int) {
+    ALL(R.string.apps_filter_all),
+    POLICY(R.string.apps_filter_policy),
+    USER(R.string.apps_filter_user),
+    SYSTEM(R.string.apps_filter_system),
+}
 
 @Composable
 fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
@@ -69,7 +77,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            placeholder = { Text("Search by name or package") },
+            placeholder = { Text(stringResource(R.string.apps_search)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") }
@@ -83,9 +91,9 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
             FilterChip(
                 selected = selecting,
                 onClick = { selecting = !selecting; if (!selecting) selected = emptySet() },
-                label = { Text("Select") },
+                label = { Text(stringResource(R.string.apps_select)) },
             )
-            for (f in AppFilter.entries) FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
+            for (f in AppFilter.entries) FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(stringResource(f.labelRes)) })
         }
 
         val list = apps
@@ -110,9 +118,9 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
                     selected = if (selected.containsAll(shownPkgs)) emptySet() else shownPkgs
-                }) { Text(if (selected.containsAll(shownPkgs)) "Deselect all" else "Select all") }
+                }) { Text(stringResource(if (selected.containsAll(shownPkgs)) R.string.apps_deselect_all else R.string.apps_select_all)) }
                 Spacer(Modifier.weight(1f))
-                Text("${selected.size} selected", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.apps_selected_count, selected.size), style = MaterialTheme.typography.labelMedium)
             }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
@@ -121,23 +129,27 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                 OutlinedButton(
                     onClick = { app.policies.bulkSetEnabled(selected.toList(), true); selecting = false; selected = emptySet() },
                     enabled = selected.isNotEmpty(),
-                ) { Text("Enable") }
+                ) { Text(stringResource(R.string.apps_enable)) }
                 OutlinedButton(
                     onClick = { app.policies.bulkSetEnabled(selected.toList(), false); selecting = false; selected = emptySet() },
                     enabled = selected.isNotEmpty(),
-                ) { Text("Disable") }
+                ) { Text(stringResource(R.string.apps_disable)) }
                 OutlinedButton(
                     onClick = { showTemplatePicker = true },
                     enabled = selected.isNotEmpty(),
-                ) { Text("Template…") }
+                ) { Text(stringResource(R.string.apps_template)) }
             }
         }
 
         if (shown.isEmpty()) {
             EmptyState(
                 Icons.Filled.Search,
-                "No matching apps",
-                if (q.isNotEmpty()) "Nothing matches \"${query.trim()}\" in ${filter.label.lowercase()}." else "No ${filter.label.lowercase()} to show.",
+                stringResource(R.string.apps_no_matching),
+                if (q.isNotEmpty()) {
+                    stringResource(R.string.apps_no_match_query, query.trim(), stringResource(filter.labelRes))
+                } else {
+                    stringResource(R.string.apps_nothing_to_show, stringResource(filter.labelRes))
+                },
             )
             return
         }
@@ -162,13 +174,13 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                     },
                     trailingContent = {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (needsRestart) StatusPill("Restart", Tone.WARN)
+                            if (needsRestart) StatusPill(stringResource(R.string.apps_restart), Tone.WARN)
                             when {
-                                a.protectedReason != null -> StatusPill("Protected", Tone.NEUTRAL)
+                                a.protectedReason != null -> StatusPill(stringResource(R.string.apps_protected), Tone.NEUTRAL)
                                 p == null || active.isNotEmpty() -> Unit
-                                p.enabled && config.global.masterEnabled -> StatusPill("Audit only", Tone.NEUTRAL)
-                                p.enabled -> StatusPill("Paused", Tone.WARN)
-                                else -> StatusPill("Policy off", Tone.NEUTRAL)
+                                p.enabled && config.global.masterEnabled -> StatusPill(stringResource(R.string.apps_audit_only), Tone.NEUTRAL)
+                                p.enabled -> StatusPill(stringResource(R.string.apps_paused), Tone.WARN)
+                                else -> StatusPill(stringResource(R.string.apps_policy_off), Tone.NEUTRAL)
                             }
                         }
                     },
@@ -185,7 +197,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
         val templates = Templates.all(config.templates)
         AlertDialog(
             onDismissRequest = { showTemplatePicker = false },
-            title = { Text("Apply template to ${selected.size} apps") },
+            title = { Text(stringResource(R.string.apps_apply_template, selected.size)) },
             text = {
                 Column {
                     for (t in templates) {
@@ -198,10 +210,10 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                             Text(t.name, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
-                    if (templates.isEmpty()) Text("No templates yet. Save one from a policy editor.", style = MaterialTheme.typography.bodySmall)
+                    if (templates.isEmpty()) Text(stringResource(R.string.apps_no_templates), style = MaterialTheme.typography.bodySmall)
                 }
             },
-            confirmButton = { TextButton(onClick = { showTemplatePicker = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { showTemplatePicker = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }

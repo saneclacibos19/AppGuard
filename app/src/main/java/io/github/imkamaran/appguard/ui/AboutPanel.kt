@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.policy.PolicySchema
+import androidx.compose.ui.res.stringResource
+import io.github.imkamaran.appguard.R
 
 private const val GITHUB_HANDLE = "imkamaran"
 private const val GITHUB_URL = "https://github.com/$GITHUB_HANDLE"
@@ -44,9 +46,9 @@ fun AboutPanel() {
                 AppIcon(BuildConfig.APPLICATION_ID, 56.dp)
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text("AppGuard", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Version ${BuildConfig.VERSION_NAME} · policy schema v${PolicySchema.SCHEMA_VERSION}",
+                        stringResource(R.string.about_version, BuildConfig.VERSION_NAME, PolicySchema.SCHEMA_VERSION.toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                     )
@@ -54,15 +56,14 @@ fun AboutPanel() {
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "Per-app privacy controls for rooted Android. Choose, app by app, what each one can see of your location, " +
-                    "network, SIM, identifiers, contacts, clipboard and sensors.",
+                stringResource(R.string.about_tagline),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(16.dp))
             AboutLink(
                 icon = AppIcons.Code,
-                label = "Developer",
-                value = "@$GITHUB_HANDLE on GitHub",
+                label = stringResource(R.string.about_developer),
+                value = stringResource(R.string.about_github, GITHUB_HANDLE),
                 onClick = { runCatching { uri.openUri(GITHUB_URL) } },
             )
             Spacer(Modifier.height(16.dp))
@@ -70,8 +71,7 @@ fun AboutPanel() {
                 Icon(AppIcons.Shield, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Everything stays on this device: no network access, accounts or telemetry. Policies only take effect in apps " +
-                        "you both configure here and add to the module scope.",
+                    stringResource(R.string.about_stays),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                 )
@@ -88,7 +88,7 @@ private fun AboutLink(icon: ImageVector, label: String, value: String, onClick: 
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(cs.surfaceContainerHighest)
-            .clickable(onClickLabel = "Open $value", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.about_open, value), onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

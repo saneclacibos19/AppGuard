@@ -35,6 +35,8 @@ import io.github.imkamaran.appguard.config.VpnLoopbackFirewall
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import io.github.imkamaran.appguard.R
 
 /** Discovers ports only. The caller owns persistence and enforcement. */
 @Composable
@@ -67,14 +69,14 @@ fun VpnClientPickerDialog(
     val current = client
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (current == null) "Add VPN / proxy client" else "Confirm local ports") },
+        title = { Text(if (current == null) stringResource(R.string.vpn_add_client) else stringResource(R.string.vpn_confirm_ports)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (current == null) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        label = { Text("Search installed apps") },
+                        label = { Text(stringResource(R.string.vpn_search_apps)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -82,7 +84,7 @@ fun VpnClientPickerDialog(
                     val matches = apps.filter {
                         it.label.contains(term, ignoreCase = true) || it.packageName.contains(term, ignoreCase = true)
                     }
-                    if (matches.isEmpty()) Text(if (apps.isEmpty()) "No apps available." else "No matching apps.")
+                    if (matches.isEmpty()) Text(if (apps.isEmpty()) stringResource(R.string.vpn_no_apps) else stringResource(R.string.vpn_no_matching))
                     LazyColumn(Modifier.heightIn(max = 280.dp)) {
                         items(matches, key = { it.packageName }) { app ->
                             Row(
@@ -104,15 +106,15 @@ fun VpnClientPickerDialog(
                     val endpoints = result?.getOrNull()
                     when {
                         result == null -> {
-                            Text("Looking for local ports…")
+                            Text(stringResource(R.string.vpn_looking))
                             LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
-                        endpoints == null -> Text("Could not check local ports. Go back and try again.", color = MaterialTheme.colorScheme.error)
+                        endpoints == null -> Text(stringResource(R.string.vpn_port_error), color = MaterialTheme.colorScheme.error)
                         endpoints.isEmpty() -> Text(
-                            "No local ports found. This client can still be hidden from the app: it will not appear in its package list.",
+                            stringResource(R.string.vpn_no_ports),
                         )
                         else -> {
-                            Text("Select the local ports to block for this app.")
+                            Text(stringResource(R.string.vpn_select_ports))
                             LazyColumn(Modifier.heightIn(max = 240.dp)) {
                                 items(endpoints.sortedWith(compareBy({ it.address }, { it.port }))) { endpoint ->
                                     Row(
@@ -137,10 +139,10 @@ fun VpnClientPickerDialog(
         confirmButton = {
             val target = current
             when {
-                target == null -> TextButton(onClick = onDismiss) { Text("Cancel") }
+                target == null -> TextButton(onClick = onDismiss) { Text(stringResource(R.string.vpn_cancel)) }
                 discovered?.getOrNull()?.isEmpty() == true ->
-                    TextButton(onClick = { onConfirm(target, emptySet()) }) { Text("Hide without ports") }
-                else -> TextButton(enabled = checked.isNotEmpty(), onClick = { onConfirm(target, checked) }) { Text("Confirm ports") }
+                    TextButton(onClick = { onConfirm(target, emptySet()) }) { Text(stringResource(R.string.vpn_hide_without)) }
+                else -> TextButton(enabled = checked.isNotEmpty(), onClick = { onConfirm(target, checked) }) { Text(stringResource(R.string.vpn_confirm)) }
             }
         },
         dismissButton = {
@@ -148,7 +150,7 @@ fun VpnClientPickerDialog(
                 client = null
                 discovered = null
                 checked = emptySet()
-            }) { Text("Back") }
+            }) { Text(stringResource(R.string.vpn_back)) }
         },
     )
 }

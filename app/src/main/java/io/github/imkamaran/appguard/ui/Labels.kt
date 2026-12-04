@@ -1,0 +1,75 @@
+package io.github.imkamaran.appguard.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import io.github.imkamaran.appguard.R
+import io.github.imkamaran.appguard.policy.AuditAction
+import io.github.imkamaran.appguard.policy.Category
+import io.github.imkamaran.appguard.policy.Feature
+import io.github.imkamaran.appguard.policy.Mode
+import io.github.imkamaran.appguard.policy.Outcome
+
+/** Resource-backed names for the enums shown in the UI; the policy module stays language-neutral. */
+@Composable
+fun Category.label(): String = stringResource(
+    when (this) {
+        Category.LOCATION -> R.string.category_location
+        Category.CLIPBOARD -> R.string.category_clipboard
+        Category.IDENTIFIERS -> R.string.category_identifiers
+        Category.SENSORS -> R.string.category_sensors
+        Category.SYSTEM -> R.string.category_system
+        Category.NETWORK -> R.string.category_network
+        Category.CONTACTS -> R.string.category_contacts
+        Category.TELEPHONY -> R.string.category_telephony
+        Category.VPN_VISIBILITY -> R.string.category_vpn
+        Category.ISOLATION -> R.string.category_isolation
+    },
+)
+
+@Composable
+fun AuditAction.label(): String = stringResource(
+    when (this) {
+        AuditAction.OBSERVED -> R.string.action_observed
+        AuditAction.RESTRICTED -> R.string.action_restricted
+        AuditAction.SIMULATED -> R.string.action_simulated
+        AuditAction.HOOK_INSTALLED -> R.string.action_hook_installed
+        AuditAction.HOOK_FAILED -> R.string.action_hook_failed
+        AuditAction.HOOK_ERROR -> R.string.action_hook_error
+    },
+)
+
+@Composable
+fun Feature.title(): String = stringResource(
+    when (this) {
+        Feature.ANDROID_ID -> R.string.feat_android_id
+        Feature.DEVICE_INFO -> R.string.feat_device_info
+        Feature.LOCATION -> R.string.feat_location
+        Feature.CLIPBOARD -> R.string.feat_clipboard
+        Feature.SENSORS -> R.string.feat_sensors
+        Feature.NETWORK -> R.string.feat_network
+        Feature.VPN_VISIBILITY -> R.string.feat_vpn
+        Feature.ISOLATION -> R.string.feat_isolation
+        Feature.CONTACTS -> R.string.feat_contacts
+        Feature.TELEPHONY -> R.string.feat_telephony
+        Feature.CRASH_GUARD -> R.string.feat_crash_guard
+    },
+)
+
+@Composable
+fun Mode.label(): String = stringResource(
+    when (this) {
+        Mode.DEFAULT -> R.string.mode_default
+        Mode.ALLOW -> R.string.mode_allow
+        Mode.RESTRICT -> R.string.mode_restrict
+        Mode.SIMULATE -> R.string.mode_simulate
+    },
+)
+
+@Composable
+fun Outcome.label(): String = stringResource(
+    when (this) {
+        Outcome.SUCCEEDED -> R.string.outcome_succeeded
+        Outcome.FAILED -> R.string.outcome_failed
+        Outcome.UNDETERMINED -> R.string.outcome_undetermined
+    },
+)
