@@ -3,6 +3,7 @@ package io.github.imkamaran.appguard.audit
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import io.github.imkamaran.appguard.policy.AuditAction
@@ -33,6 +34,10 @@ data class HookStatus(
     val detail: String,
     val timestamp: Long,
     val pid: Int,
+    /** Policy revision the reporting process applied; 0 when it could not tell. */
+    val revision: Long = 0L,
+    /** Process the report came from; a report from `:remote` says nothing about the main process. */
+    val process: String = "",
 )
 
 /**
@@ -51,19 +56,38 @@ class AuditRepository(context: Context) {
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
+            val receivedAt = System.currentTimeMillis()
             for (e in events) {
+                val timestamp = e.timestamp.coerceAtMost(receivedAt)
                 if (e.category == Category.SYSTEM && e.api.startsWith("hook:")) {
-                    db.insertWithOnConflict(T_HOOKS, null, ContentValues().apply {
+                    // A report from a process that applied an older revision must not overwrite a
+                    // newer one: that would make a stale process look like the current state.
+                    val feature = e.api.removePrefix("hook:")
+                    val values = ContentValues().apply {
                         put("pkg", e.packageName)
-                        put("feature", e.api.removePrefix("hook:"))
+                        put("feature", feature)
+                        put("process", e.process)
                         put("ok", if (e.action == AuditAction.HOOK_INSTALLED) 1 else 0)
                         put("detail", e.detail)
-                        put("ts", e.timestamp)
+                        put("ts", timestamp)
                         put("pid", e.pid)
-                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                        put("revision", e.revision)
+                    }
+                    val updated = db.update(
+                        T_HOOKS, values,
+                        "pkg = ? AND feature = ? AND process = ? AND revision <= ?",
+                        arrayOf(e.packageName, feature, e.process, e.revision.toString()),
+                    )
+                    if (updated == 0) {
+                        val existing = DatabaseUtils.longForQuery(
+                            db, "SELECT COUNT(*) FROM $T_HOOKS WHERE pkg = ? AND feature = ? AND process = ?",
+                            arrayOf(e.packageName, feature, e.process),
+                        )
+                        if (existing == 0L) db.insertOrThrow(T_HOOKS, null, values)
+                    }
                 }
                 db.insert(T_EVENTS, null, ContentValues().apply {
-                    put("ts", e.timestamp)
+                    put("ts", timestamp)
                     put("pkg", e.packageName)
                     put("pid", e.pid)
                     put("category", e.category.name)
@@ -92,6 +116,10 @@ class AuditRepository(context: Context) {
     private fun enforceRetention(db: SQLiteDatabase, settings: GlobalSettings) {
         val cutoff = System.currentTimeMillis() - settings.retentionDays * 86_400_000L
         db.delete(T_EVENTS, "ts < ?", arrayOf(cutoff.toString()))
+        db.execSQL(
+            "DELETE FROM $T_HOOKS WHERE rowid NOT IN (SELECT rowid FROM $T_HOOKS ORDER BY ts DESC LIMIT ?)",
+            arrayOf(settings.maxEvents),
+        )
         db.execSQL(
             "DELETE FROM $T_EVENTS WHERE id NOT IN (SELECT id FROM $T_EVENTS ORDER BY id DESC LIMIT ?)",
             arrayOf(settings.maxEvents),
@@ -134,10 +162,13 @@ class AuditRepository(context: Context) {
 
     fun hookStatus(packageName: String): List<HookStatus> =
         helper.readableDatabase.rawQuery(
-            "SELECT pkg, feature, ok, detail, ts, pid FROM $T_HOOKS WHERE pkg = ?", arrayOf(packageName),
+            "SELECT pkg, feature, ok, detail, ts, pid, revision, process FROM $T_HOOKS WHERE pkg = ? ORDER BY process, feature",
+            arrayOf(packageName),
         ).use { c ->
             buildList {
-                while (c.moveToNext()) add(HookStatus(c.getString(0), c.getString(1), c.getInt(2) == 1, c.getString(3), c.getLong(4), c.getInt(5)))
+                while (c.moveToNext()) {
+                    add(HookStatus(c.getString(0), c.getString(1), c.getInt(2) == 1, c.getString(3), c.getLong(4), c.getInt(5), c.getLong(6), c.getString(7)))
+                }
             }
         }
 
@@ -195,7 +226,7 @@ class AuditRepository(context: Context) {
     private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
         enumValues<E>().firstOrNull { it.name == name } ?: fallback
 
-    private class Helper(context: Context) : SQLiteOpenHelper(context, "audit.db", null, 1) {
+    private class Helper(context: Context) : SQLiteOpenHelper(context, "audit.db", null, 4) {
         override fun onConfigure(db: SQLiteDatabase) {
             db.enableWriteAheadLogging()
         }
@@ -207,22 +238,38 @@ class AuditRepository(context: Context) {
                     ts INTEGER NOT NULL, pkg TEXT NOT NULL, pid INTEGER NOT NULL,
                     category TEXT NOT NULL, api TEXT NOT NULL, policy TEXT NOT NULL,
                     action TEXT NOT NULL, outcome TEXT NOT NULL, detail TEXT NOT NULL,
-                    count INTEGER NOT NULL DEFAULT 1)""",
+                    count INTEGER NOT NULL DEFAULT 1, process TEXT NOT NULL DEFAULT '')""",
             )
             db.execSQL("CREATE INDEX idx_events_ts ON $T_EVENTS(ts)")
             db.execSQL("CREATE INDEX idx_events_pkg ON $T_EVENTS(pkg)")
             db.execSQL(
                 """CREATE TABLE $T_HOOKS (
-                    pkg TEXT NOT NULL, feature TEXT NOT NULL, ok INTEGER NOT NULL,
-                    detail TEXT NOT NULL, ts INTEGER NOT NULL, pid INTEGER NOT NULL,
-                    PRIMARY KEY (pkg, feature))""",
+                    pkg TEXT NOT NULL, feature TEXT NOT NULL, process TEXT NOT NULL DEFAULT '',
+                    ok INTEGER NOT NULL, detail TEXT NOT NULL, ts INTEGER NOT NULL,
+                    pid INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (pkg, feature, process))""",
             )
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            db.execSQL("DROP TABLE IF EXISTS $T_EVENTS")
-            db.execSQL("DROP TABLE IF EXISTS $T_HOOKS")
-            onCreate(db)
+            // The hook status becomes one row per process, so a `:remote` report cannot stand in
+            // for the main process. Events are kept as they are.
+            if (oldVersion < 3) {
+                db.execSQL(
+                    """CREATE TABLE ${T_HOOKS}_v3 (
+                        pkg TEXT NOT NULL, feature TEXT NOT NULL, process TEXT NOT NULL DEFAULT '',
+                        ok INTEGER NOT NULL, detail TEXT NOT NULL, ts INTEGER NOT NULL,
+                        pid INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (pkg, feature, process))""",
+                )
+                // Hook status is live state, not history: rows without a process name cannot be
+                // attributed, so they are dropped and regenerated by the next start of each app.
+                db.execSQL("DROP TABLE $T_HOOKS")
+                db.execSQL("ALTER TABLE ${T_HOOKS}_v3 RENAME TO $T_HOOKS")
+            }
+            if (oldVersion < 4) {
+                db.execSQL("ALTER TABLE $T_EVENTS ADD COLUMN process TEXT NOT NULL DEFAULT ''")
+            }
         }
     }
 

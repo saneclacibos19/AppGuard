@@ -62,9 +62,13 @@ class ProbeActivity : Activity() {
         out = TextView(this).apply { setTextIsSelectable(true); typeface = android.graphics.Typeface.MONOSPACE }
         column.addView(out)
         setContentView(ScrollView(this).apply { addView(column) })
-        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 1)
-        }
+        // A runtime request opens a system dialog that stays on top and blocks the next automated
+        // run of the activity ("Activity not started, its current task has been brought to the
+        // front"), so the probe reports the missing grant instead of asking for it. The harness
+        // grants permissions over adb before running.
+        val locationGranted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        report("perm.fine_location", if (locationGranted) "granted" else "denied")
         handle(intent)
     }
 
@@ -80,11 +84,76 @@ class ProbeActivity : Activity() {
     private fun run(probe: String) {
         when (probe) {
             "all" -> listOf("android_id", "build", "last", "current", "updates", "updates_pi").forEach { run(it) }
-            "android_id" -> report("android_id", Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
+            // Every documented way to the same secure setting: address URI, table with a name
+            // filter, Bundle, call() and the provider client. Values are compared with the getter
+            // in-process and never printed, so the log says equal/different/denied/no rows.
+            "android_id_forms" -> androidIdForms()
+            "android_id" -> {
+                val id = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+                report("android_id", id)
+                val want = marker()
+                verdict(
+                    "android_id",
+                    // "allow" cannot be confirmed positively: there is no reference value for a real
+                    // identifier. It can only be checked for not being the synthetic one.
+                    when (expect()) {
+                        "none" -> null
+                        "simulate" -> if (want.isEmpty()) false else id == want
+                        "allow" -> if (want.isEmpty()) null else id != want
+                        else -> null
+                    },
+                    "expect=${expect()} ${if (want.isEmpty()) "" else "marker=$want"}",
+                )
+            }
             "build" -> report("build", "${Build.MANUFACTURER}|${Build.BRAND}|${Build.MODEL}|${Build.DEVICE}|${Build.PRODUCT}")
             "build_full" -> report("build_full", "${Build.BOARD}|${Build.HARDWARE}|${Build.DISPLAY}|${Build.FINGERPRINT}")
-            "last" -> for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)) {
-                report("last.$p", guard { fmt(lm.getLastKnownLocation(p)) })
+            // One line per field, so a mismatch can be read without guessing which value belongs to
+            // which class (Build itself and the nested Build.VERSION).
+            "build_all" -> {
+                val soc = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "n/a"
+                report("build_all", buildString {
+                    append("MANUFACTURER=").append(Build.MANUFACTURER)
+                    append(" BRAND=").append(Build.BRAND)
+                    append(" MODEL=").append(Build.MODEL)
+                    append(" DEVICE=").append(Build.DEVICE)
+                    append(" PRODUCT=").append(Build.PRODUCT)
+                    append(" BOARD=").append(Build.BOARD)
+                    append(" HARDWARE=").append(Build.HARDWARE)
+                    append(" ID=").append(Build.ID)
+                    append(" DISPLAY=").append(Build.DISPLAY)
+                    append(" INCREMENTAL=").append(Build.VERSION.INCREMENTAL)
+                    append(" TAGS=").append(Build.TAGS)
+                    append(" TYPE=").append(Build.TYPE)
+                    append(" HOST=").append(Build.HOST)
+                    append(" USER=").append(Build.USER)
+                    append(" SOC_MODEL=").append(soc)
+                    append(" FINGERPRINT=").append(Build.FINGERPRINT)
+                    append(" SDK_INT=").append(Build.VERSION.SDK_INT)
+                    append(" RELEASE=").append(Build.VERSION.RELEASE)
+                })
+            }
+            "last" -> {
+                val got = mutableListOf<String>()
+                for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)) {
+                    val text = guard { fmt(lm.getLastKnownLocation(p)) }
+                    report("last.$p", text)
+                    got += text
+                }
+                val want = marker()
+                verdict(
+                    "last",
+                    when (expect()) {
+                        "none" -> null
+                        // Simulate: every provider returns the marker. Allow: no provider hands out
+                        // the synthetic value, and a real fix or no fix at all are both fine. Restrict:
+                        // nothing real comes back — a real fix here is the failure this check exists for.
+                        "simulate" -> if (want.isEmpty()) false else got.isNotEmpty() && got.all { it.startsWith(want) }
+                        "allow" -> if (want.isEmpty()) null else got.none { it.startsWith(want) }
+                        "restrict" -> got.all { it == "null" || it.startsWith("error:") }
+                        else -> null
+                    },
+                    "expect=${expect()} ${if (want.isEmpty()) "" else "marker=$want"}",
+                )
             }
             "current" -> guard {
                 lm.getCurrentLocation(LocationManager.GPS_PROVIDER, null, mainExecutor) { report("current", fmt(it)) }
@@ -106,10 +175,29 @@ class ProbeActivity : Activity() {
                 })
             }, 1_000)
             "single" -> {
-                val listener = LocationListener { report("single.fix", fmt(it)) }
+                // requestSingleUpdate is the deprecated one-shot request; the policy must still be
+                // visible here, and a restricted app must not receive a fix at all.
+                val listener = LocationListener {
+                    val text = fmt(it)
+                    singleFixes += text
+                    report("single.fix", text)
+                }
                 @Suppress("DEPRECATION")
-                report("single", guard { lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listener, Looper.getMainLooper()); "requested" })
+                val started = guard { lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listener, Looper.getMainLooper()); "requested" }
+                report("single", started)
+                main.postDelayed({
+                    val fixes = pollSingleFixes()
+                    when (expect()) {
+                        "none" -> Unit
+                        "simulate" -> verdict("single", fixes.isNotEmpty() && fixes.all { it.startsWith(marker()) }, "fixes=$fixes")
+                        "restrict" -> verdict("single", fixes.isEmpty(), "fixes=$fixes")
+                        // "allow" cannot require a real fix: indoors there may be none.
+                        "allow" -> verdict("single", if (marker().isEmpty()) null else fixes.none { it.startsWith(marker()) }, "fixes=$fixes")
+                        else -> Unit
+                    }
+                }, 8_000)
             }
+            "clip_all" -> clipboardAll()
             // Deprecated text-only clipboard API (CharSequence getText / hasText).
             "clip_legacy" -> main.postDelayed({
                 val cm = getSystemService(ClipboardManager::class.java)
@@ -167,6 +255,11 @@ class ProbeActivity : Activity() {
                 "adb=$adb dev=$dev mock=$mock"
             })
             "gaid" -> report("gaid", guard {
+                // The bundled stand-in can be made to fail like Play services does offline.
+                if (intent?.getBooleanExtra("adsError", false) == true) {
+                    com.google.android.gms.ads.identifier.AdvertisingIdClient.failWith =
+                        java.io.IOException("simulated Play services failure")
+                }
                 // Reflection, because this is exactly how the real Play services library is called:
                 // a static method on AdvertisingIdClient that returns AdvertisingIdClient.Info.
                 val cls = Class.forName("com.google.android.gms.ads.identifier.AdvertisingIdClient")
@@ -200,6 +293,18 @@ class ProbeActivity : Activity() {
                 "total=${apps.size} third=$third other=$other self=$self uid=$uid versioned=$versioned " +
                     "uidPkgs=$uidPkgs gmsUid=$gmsUid gmsPkgs=$gmsPkgs " +
                     "appguard=${apps.map { it.packageName }.filter { it.contains("appguard") }}"
+            })
+            // Broadcast receivers are component queries too: the empty profile promises that a
+            // hidden app disappears from package queries, and this is one of them.
+            "receivers" -> report("receivers", guard {
+                val own = packageManager.queryBroadcastReceivers(Intent(this, LocationReceiver::class.java), 0)
+                val all = packageManager.queryBroadcastReceivers(Intent(Intent.ACTION_BOOT_COMPLETED), 0)
+                fun thirdParty(ri: android.content.pm.ResolveInfo): Boolean {
+                    val ai = ri.activityInfo?.applicationInfo ?: return false
+                    return ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0
+                }
+                "own=${own.size} total=${all.size} " +
+                    "third_party=${all.filter(::thirdParty).mapNotNull { it.activityInfo?.packageName }.distinct()}"
             })
             "intents" -> report("intents", guard {
                 val open = packageManager.resolveActivity(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*" }, 0)
@@ -272,8 +377,108 @@ class ProbeActivity : Activity() {
             "calllog" -> queryProbe("calllog", CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER))
             "calendar" -> queryProbe("calendar", CalendarContract.Events.CONTENT_URI, arrayOf(CalendarContract.Events._ID, CalendarContract.Events.TITLE))
             "phone" -> phone()
+            "phone_cached" -> report("phone_cached", guard {
+                val sub = cachedSub ?: return@guard "nothing cached"
+                "number=${sub.number} carrier=${sub.carrierName} display=${sub.displayName} country=${sub.countryIso}"
+            })
             else -> report("error", "unknown probe $probe")
         }
+    }
+
+    private fun androidIdForms() {
+        val base = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+        report("idforms.baseline", "present=${base != null}")
+        // A short digest lets two runs be compared (same or rotated identity) without printing the
+        // identifier itself.
+        report("idforms.fingerprint", guard {
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest((base ?: "").toByteArray())
+            digest.take(4).joinToString("") { "%02x".format(it) }
+        })
+        fun verdictOf(name: String, read: () -> String?) {
+            val text = guard2 {
+                val value = read()
+                if (value == null) "no rows" else if (value == base) "equal" else "different"
+            }
+            report("idforms.$name", text)
+        }
+        verdictOf("address_uri") {
+            contentResolver.query(
+                android.net.Uri.parse("content://settings/secure/android_id"), arrayOf("value"), null, null, null,
+            ).use { c -> c?.takeIf { it.moveToFirst() }?.getString(0) }
+        }
+        verdictOf("table_name_value") {
+            contentResolver.query(
+                Settings.Secure.CONTENT_URI, arrayOf("value"), "name=?", arrayOf(Settings.Secure.ANDROID_ID), null,
+            ).use { c -> c?.takeIf { it.moveToFirst() }?.getString(0) }
+        }
+        verdictOf("table_all_columns") {
+            contentResolver.query(Settings.Secure.CONTENT_URI, null, "name=?", arrayOf(Settings.Secure.ANDROID_ID), null)
+                .use { c ->
+                    if (c == null || !c.moveToFirst()) null else c.getString(c.getColumnIndexOrThrow("value"))
+                }
+        }
+        verdictOf("bundle_args") {
+            val args = Bundle().apply {
+                putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "name=?")
+                putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(Settings.Secure.ANDROID_ID))
+            }
+            contentResolver.query(Settings.Secure.CONTENT_URI, arrayOf("value"), args, null)
+                .use { c -> c?.takeIf { it.moveToFirst() }?.getString(0) }
+        }
+        verdictOf("call_secure") {
+            contentResolver.call(
+                android.net.Uri.parse("content://settings/secure"), "GET_secure", Settings.Secure.ANDROID_ID, null,
+            )?.getString("value")
+        }
+        verdictOf("call_authority") {
+            contentResolver.call(
+                android.net.Uri.parse("content://settings"), "GET_secure", Settings.Secure.ANDROID_ID, null,
+            )?.getString("value")
+        }
+        verdictOf("provider_client") {
+            try {
+                contentResolver.acquireUnstableContentProviderClient(Settings.Secure.CONTENT_URI)?.use { cpc ->
+                    @Suppress("DEPRECATION")
+                    cpc.query(Settings.Secure.CONTENT_URI, arrayOf("value"), "name=?", arrayOf(Settings.Secure.ANDROID_ID), null)
+                        .use { c -> c?.takeIf { it.moveToFirst() }?.getString(0) }
+                }
+            } catch (t: Throwable) {
+                "error:${t.javaClass.simpleName}"
+            }
+        }
+        // Without a name column and without the name= filter there is no way to tell which row is
+        // the identifier, so AppGuard leaves such a query alone; this measures whether the real
+        // value is still reachable that way.
+        report("idforms.whole_table_value_only", guard {
+            contentResolver.query(Settings.Secure.CONTENT_URI, arrayOf("value"), null, null, null).use { c ->
+                if (c == null) "no cursor" else {
+                    var matches = 0
+                    var real = 0
+                    val want = marker()
+                    while (c.moveToNext()) {
+                        val v = c.getString(0)
+                        if (v == base) matches++
+                        if (want.isNotEmpty() && v == want) real++
+                    }
+                    "rows=${c.count} matches=$matches" + if (want.isEmpty()) "" else " real_matches=$real"
+                }
+            }
+        })
+        // A neighbouring key must not be replaced by accident.
+        report("idforms.neighbour", guard {
+            val other = Settings.Secure.getString(contentResolver, "adb_enabled")
+            when (other) {
+                null -> "no rows"
+                "equal" -> "equal to the baseline (wrong)"
+                else -> "different from the baseline (expected)"
+            }
+        })
+    }
+
+    private inline fun guard2(block: () -> String): String = try {
+        block()
+    } catch (t: Throwable) {
+        "error:${t.javaClass.simpleName}:${t.message}"
     }
 
     private fun requestUpdates() {
@@ -325,7 +530,22 @@ class ProbeActivity : Activity() {
                 "types=${all.map { it.type }.sorted().joinToString(",")}",
         )
         report("sensors.default_accel", sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.name ?: "null")
+        // Dynamic sensors have their own list; a device without any simply reports an empty one.
+        report("sensors.dynamic", guard {
+            val dyn = sm.getDynamicSensorList(Sensor.TYPE_ALL)
+            "count=${dyn.size} types=${dyn.map { it.type }.sorted().joinToString(",")}"
+        })
         all.firstOrNull { it.type == Sensor.TYPE_ACCELEROMETER }?.let { cachedAccel = it }
+        verdict(
+            "sensors",
+            when (expect()) {
+                "none" -> null
+                "allow" -> all.any { it.type == Sensor.TYPE_ACCELEROMETER }
+                "restrict" -> all.none { it.type == Sensor.TYPE_ACCELEROMETER || it.type == Sensor.TYPE_ORIENTATION }
+                else -> false
+            },
+            "expect=${expect()} total=${all.size}",
+        )
         registerAccel(sm, all.firstOrNull { it.type == Sensor.TYPE_ACCELEROMETER }, "sensors.register_accel")
         val light = sm.getDefaultSensor(Sensor.TYPE_LIGHT)
         report("sensors.register_light", if (light == null) "no sensor" else "returned=${sm.registerListener(lightListener, light, SensorManager.SENSOR_DELAY_NORMAL)}")
@@ -337,8 +557,16 @@ class ProbeActivity : Activity() {
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
     }
 
+    /** Fixes delivered to the one-shot request, so the verdict can be made after a delay. */
+    private val singleFixes = java.util.Collections.synchronizedList(mutableListOf<String>())
+
+    private fun pollSingleFixes(): List<String> = synchronized(singleFixes) { singleFixes.toList() }
+
     /** Accelerometer seen by an earlier "sensors" probe; lets "sensors_cached" test registration alone. */
     private var cachedAccel: Sensor? = null
+
+    /** SubscriptionInfo kept by an earlier "phone" probe in this process, for "phone_cached". */
+    private var cachedSub: android.telephony.SubscriptionInfo? = null
 
     private fun registerAccel(sm: SensorManager, accel: Sensor?, key: String) {
         if (accel == null) {
@@ -366,20 +594,119 @@ class ProbeActivity : Activity() {
         val cm = getSystemService(ConnectivityManager::class.java)
         val transport = cm.getNetworkCapabilities(cm.activeNetwork)?.transportInfo as? WifiInfo
         report("wifi.transport", "ssid=${transport?.ssid} bssid=${transport?.bssid}")
+        // The Wi-Fi address is also available through LinkProperties; compare the two without
+        // writing either address into the log.
+        report("net.linkprops", guard {
+            val cm2 = getSystemService(ConnectivityManager::class.java)
+            val lp = cm2.getLinkProperties(cm2.activeNetwork)
+            val ipv4 = lp?.linkAddresses?.mapNotNull { (it.address as? java.net.Inet4Address)?.hostAddress }.orEmpty()
+            val raw = info?.ipAddress ?: 0
+            val wifi = if (raw == 0) "" else listOf(0, 8, 16, 24).joinToString(".") { ((raw shr it) and 0xFF).toString() }
+            "iface=${lp?.interfaceName} ipv4=${ipv4.size} same_as_wifiinfo=${wifi.isNotEmpty() && ipv4.contains(wifi)} dns=${lp?.dnsServers?.size ?: 0}"
+        })
+        // Resolvers the network hands out, counted and classified: an address list is enough to
+        // see a rewrite, and no resolver address ends up in the log.
+        report("net.dns", guard {
+            val cm2 = getSystemService(ConnectivityManager::class.java)
+            val lp = cm2.getLinkProperties(cm2.activeNetwork)
+            val dns = lp?.dnsServers.orEmpty()
+            fun private(a: java.net.InetAddress): Boolean {
+                val b = a.address
+                if (b.size == 4) {
+                    val x = b[0].toInt() and 0xFF
+                    val y = b[1].toInt() and 0xFF
+                    return x == 10 || (x == 172 && y in 16..31) || (x == 192 && y == 168) || x == 127
+                }
+                return b.isEmpty() || (b[0].toInt() and 0xFE) == 0xFC || (b[0].toInt() and 0xFF) == 0xFE
+            }
+            "count=${dns.size} private=${dns.count(::private)} public=${dns.count { !private(it) }} iface=${lp?.interfaceName}"
+        })
         report("net.hwaddr", guard {
             val all = NetworkInterface.getNetworkInterfaces()?.toList()
             all?.joinToString { "${it.name}:${it.hardwareAddress?.size ?: "null"}" } ?: "interfaces unavailable"
         })
     }
 
-    /** Queries [uri] with and without a projection; reports row and column counts only. */
+    /**
+     * Queries [uri] with and without a projection, through the resolver and through a provider
+     * client; reports row and column counts only.
+     */
     private fun queryProbe(key: String, uri: android.net.Uri, projection: Array<String>) {
-        report("$key.projection", guard {
-            contentResolver.query(uri, projection, null, null, null).use { c -> "rows=${c?.count} cols=${c?.columnCount}" }
-        })
-        report("$key.all_columns", guard {
-            contentResolver.query(uri, null, null, null, null).use { c -> "rows=${c?.count} cols=${c?.columnCount}" }
-        })
+        val rows = LinkedHashMap<String, Int?>()
+        fun form(name: String, block: () -> android.database.Cursor?) {
+            val text = guard { block().use { c -> "rows=${c?.count} cols=${c?.columnCount}" } }
+            report("$key.$name", text)
+            rows[name] = Regex("rows=(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()
+        }
+        form("projection") { contentResolver.query(uri, projection, null, null, null) }
+        form("all_columns") { contentResolver.query(uri, null, null, null, null) }
+        // Acquiring the client can throw when the permission is missing; the probe must survive it.
+        val client = try {
+            contentResolver.acquireUnstableContentProviderClient(uri)
+        } catch (t: Throwable) {
+            report("$key.client", "error:${t.javaClass.simpleName}")
+            verdict(key, if (expect() == "none") null else false, "expect=${expect()} provider client unavailable")
+            return
+        }
+        if (client == null) {
+            report("$key.client", "null client")
+            verdict(key, if (expect() == "none") null else false, "expect=${expect()} null provider client")
+            return
+        }
+        client.use { cpc ->
+            form("resolver_bundle") {
+            val args = Bundle().apply {
+                putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, null)
+            }
+            contentResolver.query(uri, projection, args, null)
+        }
+        form("client_legacy") { @Suppress("DEPRECATION") cpc.query(uri, projection, null, null, null) }
+            form("client_bundle") { cpc.query(uri, projection, Bundle(), null) }
+            form("client_all_columns") { @Suppress("DEPRECATION") cpc.query(uri, null, null, null, null) }
+        }
+        val counts = rows.values.toList()
+        verdict(
+            key,
+            when (expect()) {
+                "none" -> null
+                "allow" -> counts.size == 6 && counts.all { it != null && it > 0 }
+                "restrict" -> counts.size == 6 && counts.all { it == 0 }
+                else -> false
+            },
+            "expect=${expect()} " + rows.entries.joinToString(" ") { "${it.key}=${it.value}" },
+        )
+    }
+
+    /**
+     * Every public read method plus a write of our own marker. The marker makes the comparison
+     * honest without copying anyone's clipboard content into the log; the read methods are called
+     * one second after the write, because Android 10+ only lets the focused app read it.
+     */
+    private fun clipboardAll() {
+        val cm = getSystemService(ClipboardManager::class.java)
+        val want = marker().ifEmpty { "agprobe-" + (System.currentTimeMillis() % 100000) }
+        report("clip_all.write", guard { cm.setPrimaryClip(ClipData.newPlainText("agprobe", want)); want })
+        main.postDelayed({
+            val seen = LinkedHashMap<String, String>()
+            seen["getPrimaryClip"] = guard { cm.primaryClip?.getItemAt(0)?.text?.toString() ?: "null" }
+            seen["hasPrimaryClip"] = guard { cm.hasPrimaryClip().toString() }
+            seen["getPrimaryClipDescription"] = guard { cm.primaryClipDescription?.label?.toString() ?: "null" }
+            @Suppress("DEPRECATION") seen["getText"] = guard { cm.text?.toString() ?: "null" }
+            @Suppress("DEPRECATION") seen["hasText"] = guard { cm.hasText().toString() }
+            seen.forEach { (k, v) -> report("clip_all.$k", v) }
+            verdict(
+                "clip_all",
+                when (expect()) {
+                    "none" -> null
+                    "allow" -> seen["getPrimaryClip"] == want && seen["getText"] == want &&
+                        seen["hasPrimaryClip"] == "true" && seen["hasText"] == "true"
+                    "restrict" -> seen["getPrimaryClip"] == "null" && seen["getText"] == "null" &&
+                        seen["hasPrimaryClip"] == "false" && seen["hasText"] == "false"
+                    else -> false
+                },
+                "expect=${expect()} marker=$want",
+            )
+        }, 1_000)
     }
 
     private fun phone() {
@@ -396,6 +723,22 @@ class ProbeActivity : Activity() {
         report("phone.subs", guard {
             val subs = sm.activeSubscriptionInfoList
             "count=${subs?.size} first=${subs?.firstOrNull()?.carrierName}"
+        })
+        // Every list method separately: an app may ask for the complete, all, accessible or
+        // opportunistic list, and each of them used to be an unfiltered path to the same record.
+        report("phone.subs_complete", guard { "count=${sm.completeActiveSubscriptionInfoList?.size}" })
+        report("phone.subs_all", guard { "count=${sm.allSubscriptionInfoList?.size}" })
+        report("phone.subs_accessible", guard { "count=${sm.accessibleSubscriptionInfoList?.size}" })
+        report("phone.subs_opportunistic", guard { "count=${sm.opportunisticSubscriptions?.size}" })
+        report("phone.subs_count", guard { sm.activeSubscriptionInfoCount.toString() })
+        report("phone.number_v33", guard {
+            sm.getPhoneNumber(SubscriptionManager.getDefaultSubscriptionId()) ?: "null"
+        })
+        // Kept in a static so a later run in the *same* process can read it after a policy change:
+        // a value object obtained earlier must not keep answering.
+        report("phone.cache", guard {
+            cachedSub = sm.activeSubscriptionInfoList?.firstOrNull()
+            "kept=${cachedSub != null}"
         })
         // ServiceState and CellIdentity are parcelable value objects built in this process, so an
         // app that reads the carrier from them never calls a TelephonyManager getter.
@@ -455,6 +798,22 @@ class ProbeActivity : Activity() {
         val line = "$key=${value ?: "null"}"
         Log.i(TAG, line)
         runOnUiThread { out.append(line + "\n") }
+    }
+
+    /** What this run is supposed to observe; "none" means "just report, no verdict". */
+    private fun expect(): String = intent?.getStringExtra("expect") ?: "none"
+
+    /** The synthetic value a simulated or allowed run must return. */
+    private fun marker(): String = intent?.getStringExtra("marker") ?: ""
+
+    /**
+     * In-process verdict: the probe compares what it got with [expect] and its own [marker], so a
+     * run states PASS/FAIL itself instead of leaving the comparison to whoever reads the log.
+     * N/A means the caller did not ask for a verdict.
+     */
+    private fun verdict(key: String, ok: Boolean?, detail: String = "") {
+        val word = when (ok) { null -> "N/A"; true -> "PASS"; false -> "FAIL" }
+        report("verdict.$key", listOf(word, detail).filter { it.isNotEmpty() }.joinToString(" "))
     }
 
     private inline fun guard(block: () -> String): String = try {

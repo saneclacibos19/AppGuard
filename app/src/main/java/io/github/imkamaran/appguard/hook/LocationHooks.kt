@@ -246,7 +246,10 @@ internal object SimulatedUpdates {
                     return
                 }
                 deliver(SyntheticLocation.create(provider, spec))
-                if (single) stop(target) else handler.postDelayed(this, intervalMs)
+                // A one-shot request is finished after this delivery: forget the session, but do not
+                // cancel it — the delivery itself is queued on the caller's looper and a cancelled
+                // session would drop the fix it just scheduled.
+                if (single) sessions.remove(target) else handler.postDelayed(this, intervalMs)
             } catch (t: Throwable) {
                 HookLog.limited("location-session", "synthetic location session stopped", t)
                 stop(target)

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -49,13 +50,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.imkamaran.appguard.ModuleStatus
 import io.github.imkamaran.appguard.apps.InstalledApp
 import io.github.imkamaran.appguard.apps.RootShell
 import io.github.imkamaran.appguard.audit.HookStatus
 import io.github.imkamaran.appguard.policy.AppPolicy
-import io.github.imkamaran.appguard.policy.DeviceProfiles
 import io.github.imkamaran.appguard.policy.Feature
 import io.github.imkamaran.appguard.policy.Implementation
 import io.github.imkamaran.appguard.policy.LocationPolicy
@@ -92,6 +95,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.imkamaran.appguard.R
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 
@@ -108,6 +112,17 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
     }
     val stored = config.policies[packageName]
     val policy = stored ?: AppPolicy(packageName)
+    val lifecycle = LocalLifecycleOwner.current
+    val permissionScope = rememberCoroutineScope()
+    DisposableEffect(packageName, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionScope.launch { app.locationDenial.refresh(packageName) }
+            }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer) }
+    }
     val resolution = PolicyResolver.resolve(packageName, stored, config.global)
     val protectedReason = info?.protectedReason
     val editable = protectedReason == null
@@ -172,6 +187,12 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                                 }
                                 Switch(checked = policy.enabled, onCheckedChange = { on -> update { it.copy(enabled = on) } })
                             }
+                            // Modes the resolver had to downgrade: the policy is not fully in force,
+                            // and that must be visible instead of only landing in the audit log.
+                            resolution?.issues?.forEach { issue ->
+                                Spacer(Modifier.height(8.dp))
+                                StatusLine(stringResource(R.string.ed_resolver_issue, issue), Tone.WARN)
+                            }
                             val active = resolution?.let { PolicySummary.activeCategories(it.effective) }.orEmpty()
                             if (active.isNotEmpty()) {
                                 Spacer(Modifier.height(12.dp))
@@ -190,20 +211,25 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     }
                 }
             }
-            if (needsRestart) item {
-                SectionCard(stringResource(R.string.ed_restart_needed), icon = Icons.Filled.Refresh) {
-                    StatusLine(stringResource(R.string.ed_restart_body), Tone.WARN)
-                }
-            }
-            if (editable) item {
-                RuntimeCard(policy.enabled, hooks) {
-                    scope.launch {
-                        val r = RootShell.forceStop(packageName)
-                        snackbar.showSnackbar(
-                            if (r.isSuccess) context.getString(R.string.ed_stopped)
-                            else context.getString(R.string.ed_stop_failed, r.exceptionOrNull()?.message ?: ""),
+            item {
+                SectionCard(Category.ISOLATION.label(), icon = AppIcons.forCategory(Category.ISOLATION)) {
+                    FeatureStatus(Feature.ISOLATION, hooks)
+                    SystemDenialBlock(packageName, policy.mediaSystemDenial, editable,
+                        { on -> update { it.copy(mediaSystemDenial = on) } },
+                        R.string.ed_media_denial, R.string.ed_media_denial_desc)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.ed_empty_profile), Modifier.weight(1f))
+                        Switch(
+                            checked = policy.isolation.emptyProfile,
+                            enabled = editable,
+                            onCheckedChange = { on -> update { it.copy(isolation = it.isolation.copy(emptyProfile = on)) } },
                         )
                     }
+                    Text(
+                        stringResource(R.string.ed_empty_profile_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             if (resolution != null && resolution.issues.isNotEmpty()) item {
@@ -211,7 +237,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     for (issue in resolution.issues) StatusLine(issue, Tone.WARN)
                 }
             }
-            item { LocationSection(policy.location, editable, hooks) { loc -> update { it.copy(location = loc) } } }
+            item { LocationSection(packageName, policy.location, editable, hooks) { loc -> update { it.copy(location = loc) } } }
             item {
                 SectionCard(Category.NETWORK.label(), icon = AppIcons.forCategory(Category.NETWORK)) {
                     FeatureStatus(Feature.NETWORK, hooks)
@@ -230,24 +256,6 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                             StatusLine(stringResource(R.string.ed_no_seed), Tone.WARN)
                         }
                     }
-                }
-            }
-            item {
-                SectionCard(Category.ISOLATION.label(), icon = AppIcons.forCategory(Category.ISOLATION)) {
-                    FeatureStatus(Feature.ISOLATION, hooks)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ed_empty_profile), Modifier.weight(1f))
-                        Switch(
-                            checked = policy.isolation.emptyProfile,
-                            enabled = editable,
-                            onCheckedChange = { on -> update { it.copy(isolation = it.isolation.copy(emptyProfile = on)) } },
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.ed_empty_profile_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             item {
@@ -283,9 +291,17 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         if (editable) {
                             OutlinedButton(onClick = { showVpnPicker = true }) { Text(stringResource(R.string.ed_add_client)) }
                         }
-                        vpnStatus.error?.let { StatusLine(it, Tone.WARN) }
+                        if (vpnStatus.error != null) StatusLine(stringResource(R.string.ed_vpn_rules_problem), Tone.WARN)
                         if (vpnStatus.rules > 0 && vpnStatus.error == null) {
                             Text(stringResource(R.string.ed_blocked_rules, vpnStatus.rules), style = MaterialTheme.typography.bodySmall)
+                        }
+                        // Rules that exist in the kernel but are not recorded as ours: another
+                        // AppGuard build or hand-made work. Shown, never removed.
+                        if (vpnStatus.unknownChains.isNotEmpty()) {
+                            StatusLine(
+                                stringResource(R.string.ed_vpn_unknown_chains, vpnStatus.unknownChains.joinToString()),
+                                Tone.WARN,
+                            )
                         }
                     }
                 }
@@ -299,10 +315,15 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
             item {
                 SectionCard(Category.CONTACTS.label(), icon = AppIcons.forCategory(Category.CONTACTS)) {
                     FeatureStatus(Feature.CONTACTS, hooks)
+                    if (policy.contacts.mode == Mode.RESTRICT) {
+                        SystemDenialBlock(packageName, policy.contacts.systemDenial, editable,
+                            { on -> update { it.copy(contacts = it.contacts.copy(systemDenial = on)) } },
+                            R.string.ed_contacts_denial, R.string.ed_contacts_denial_desc)
+                    }
                     ModeSelector(contactsOptions(), policy.contacts.mode, editable) { m -> update { it.copy(contacts = it.contacts.copy(mode = m)) } }
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.ed_data_hidden), style = MaterialTheme.typography.titleSmall)
-                    CheckGroup(ContactSources.ALL.map { Triple(it.id, it.label, it.description) }, policy.contacts.restrictedSources, editable) { id, on ->
+                    CheckGroup(ContactSources.ALL.map { it.localizedEntry() }, policy.contacts.restrictedSources, editable) { id, on ->
                         update {
                             val s = it.contacts.restrictedSources
                             it.copy(contacts = it.contacts.copy(restrictedSources = if (on) s + id else s - id))
@@ -322,7 +343,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     ModeSelector(sensorOptions(), policy.sensors.mode, editable) { m -> update { it.copy(sensors = it.sensors.copy(mode = m)) } }
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.ed_sensor_hidden), style = MaterialTheme.typography.titleSmall)
-                    CheckGroup(SensorGroups.ALL.map { Triple(it.id, it.label, it.description) }, policy.sensors.restrictedGroups, editable) { id, on ->
+                    CheckGroup(SensorGroups.ALL.map { it.localizedEntry() }, policy.sensors.restrictedGroups, editable) { id, on ->
                         update {
                             val g = it.sensors.restrictedGroups
                             it.copy(sensors = it.sensors.copy(restrictedGroups = if (on) g + id else g - id))
@@ -340,6 +361,22 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.ed_audit_toggle), Modifier.weight(1f))
                         Switch(checked = policy.auditEnabled, enabled = editable, onCheckedChange = { on -> update { it.copy(auditEnabled = on) } })
+                    }
+                }
+            }
+            if (needsRestart) item {
+                SectionCard(stringResource(R.string.ed_restart_needed), icon = Icons.Filled.Refresh) {
+                    StatusLine(stringResource(R.string.ed_restart_body), Tone.WARN)
+                }
+            }
+            if (editable) item {
+                RuntimeCard(policy.enabled, hooks, stored?.updatedAt ?: 0L) {
+                    scope.launch {
+                        val r = RootShell.forceStop(packageName)
+                        snackbar.showSnackbar(
+                            if (r.isSuccess) context.getString(R.string.ed_stopped)
+                            else context.getString(R.string.ed_stop_failed, r.exceptionOrNull()?.message ?: ""),
+                        )
                     }
                 }
             }
@@ -374,8 +411,10 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    app.policies.removePolicy(packageName)
-                    onBack()
+                    scope.launch {
+                        app.policies.removePolicy(packageName)
+                        onBack()
+                    }
                 }) { Text(stringResource(R.string.audit_delete)) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } },
@@ -391,15 +430,16 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                 Column {
                     if (templates.isEmpty()) Text(stringResource(R.string.ed_no_templates), style = MaterialTheme.typography.bodySmall)
                     for (t in templates) {
+                        val displayName = t.displayName()
                         Row(
                             Modifier.fillMaxWidth().clickable {
                                 val applied = Templates.apply(t, policy)
                                 update { applied.copy(packageName = packageName) }
                                 showApplyTemplate = false
-                                scope.launch { snackbar.showSnackbar("Applied \"${t.name}\"") }
+                                scope.launch { snackbar.showSnackbar(context.getString(R.string.ed_template_applied, displayName)) }
                             }.padding(vertical = 10.dp),
                         ) {
-                            Text(t.displayName(), style = MaterialTheme.typography.bodyLarge)
+                            Text(displayName, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
@@ -426,7 +466,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         val t = Templates.fromPolicy(java.util.UUID.randomUUID().toString(), name.trim(), policy)
                         app.policies.addTemplate(t)
                         showSaveTemplate = false
-                        scope.launch { snackbar.showSnackbar("Saved \"${t.name}\"") }
+                        scope.launch { snackbar.showSnackbar(context.getString(R.string.ed_template_saved, t.name)) }
                     },
                     enabled = name.isNotBlank(),
                 ) { Text(stringResource(R.string.ed_save)) }
@@ -447,7 +487,7 @@ private fun CategoryChip(c: Category) {
     ) {
         Icon(AppIcons.forCategory(c), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(c.label, style = MaterialTheme.typography.labelMedium)
+        Text(c.label(), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -506,14 +546,15 @@ private fun TelephonySection(policy: AppPolicy, editable: Boolean, hooks: List<H
                 Spacer(Modifier.height(6.dp))
                 KeyValue(stringResource(R.string.ed_operator), "${selected.name} (${selected.mccMnc})")
                 KeyValue(stringResource(R.string.ed_country), selected.countryIso.uppercase())
-                KeyValue(stringResource(R.string.ed_phone), "hidden")
+                KeyValue(stringResource(R.string.ed_phone), stringResource(R.string.ed_phone_hidden))
             }
+            CarrierSubscriptionEditor(t, editable, onChange)
         }
     }
 }
 
 @Composable
-private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, onRestart: () -> Unit) {
+private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, savedRevision: Long, onRestart: () -> Unit) {
     SectionCard(stringResource(R.string.ed_runtime), icon = AppIcons.VerifiedUser, subtitle = stringResource(R.string.ed_runtime_sub)) {
         when {
             !ModuleStatus.isActive -> StatusLine(stringResource(R.string.ed_module_off), Tone.BAD)
@@ -523,10 +564,33 @@ private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, onRestart: ()
                 Tone.WARN,
             )
             else -> {
-                val last = hooks.maxOf { it.timestamp }
-                val failed = hooks.filter { !it.installed }
-                StatusLine(stringResource(R.string.ed_last_start, formatTime(last), hooks.maxBy { it.timestamp }.pid), if (failed.isEmpty()) Tone.GOOD else Tone.WARN)
-                for (f in failed) StatusLine(stringResource(R.string.ed_hook_line, f.feature, f.detail), Tone.BAD)
+                // A report written before the process name was recorded cannot be attributed to a
+                // process, so it is mentioned separately and never compared with the saved revision.
+                val attributed = hooks.filter { it.process.isNotEmpty() }
+                val unattributed = hooks.filter { it.process.isEmpty() }
+                if (attributed.isEmpty()) {
+                    StatusLine(stringResource(R.string.ed_no_report), Tone.WARN)
+                }
+                // One block per process: a report from `:remote` says nothing about the main process.
+                for ((process, rows) in attributed.groupBy { it.process }.toList().sortedBy { it.first }) {
+                    val latest = rows.maxBy { it.timestamp }
+                    val failed = rows.filter { !it.installed }
+                    StatusLine(
+                        stringResource(R.string.ed_last_start_process, formatTime(latest.timestamp), latest.pid, processLabel(process)),
+                        if (failed.isEmpty()) Tone.GOOD else Tone.WARN,
+                    )
+                    // What this process applied, compared with what is saved.
+                    val applied = rows.maxOf { it.revision }
+                    if (applied > 0 && savedRevision > 0 && applied < savedRevision) {
+                        StatusLine(stringResource(R.string.ed_revision_stale, applied, savedRevision), Tone.WARN)
+                    } else if (applied > 0) {
+                        Text(stringResource(R.string.ed_revision_applied, applied), style = MaterialTheme.typography.bodySmall)
+                    }
+                    for (f in failed) StatusLine(stringResource(R.string.ed_hook_failed_feature, Feature.entries.firstOrNull { it.name == f.feature }?.title() ?: f.feature), Tone.BAD)
+                }
+                if (unattributed.isNotEmpty()) {
+                    StatusLine(stringResource(R.string.ed_legacy_report, unattributed.size), Tone.NEUTRAL)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -538,26 +602,75 @@ private fun RuntimeCard(enabled: Boolean, hooks: List<HookStatus>, onRestart: ()
     }
 }
 
+/** "main" for the default process, the suffix for a secondary one (`:remote`), the full name otherwise. */
+private fun processLabel(process: String): String = when {
+    process.isEmpty() -> "main"
+    ':' in process -> process.substringAfter(':')
+    else -> process.substringAfterLast('.')
+}
+
 /** Build-time implementation status plus what this app's process reported. */
 @Composable
 private fun FeatureStatus(feature: Feature, hooks: List<HookStatus>) {
     when (feature.implementation) {
-        Implementation.VERIFIED -> StatusLine(stringResource(R.string.ed_verified, feature.verifiedOn), Tone.GOOD)
+        Implementation.VERIFIED -> {
+            val environment = when (feature) {
+                Feature.VPN_VISIBILITY, Feature.ISOLATION -> R.string.ed_verified_device
+                else -> R.string.ed_verified_emulator
+            }
+            StatusLine(stringResource(R.string.ed_verified, stringResource(environment)), Tone.GOOD)
+        }
         Implementation.UNVERIFIED -> StatusLine(stringResource(R.string.ed_unverified), Tone.WARN)
         Implementation.NOT_IMPLEMENTED -> StatusLine(stringResource(R.string.ed_not_implemented), Tone.NEUTRAL)
     }
     if (feature.implementation != Implementation.NOT_IMPLEMENTED) {
-        val h = hooks.firstOrNull { it.feature == feature.name }
+        val rows = hooks.filter { it.feature == feature.name }
         when {
-            h == null -> StatusLine(stringResource(R.string.ed_no_hooks), Tone.NEUTRAL)
-            h.installed -> StatusLine(stringResource(R.string.ed_hooks_ok, formatTime(h.timestamp), h.detail), Tone.GOOD)
-            else -> StatusLine(stringResource(R.string.ed_hooks_failed, h.detail), Tone.BAD)
+            rows.isEmpty() -> StatusLine(stringResource(R.string.ed_no_hooks), Tone.NEUTRAL)
+            else -> for (h in rows) {
+                val label = processLabel(h.process)
+                if (h.installed) {
+                    StatusLine(stringResource(R.string.ed_hooks_installed_summary, formatTime(h.timestamp), label), Tone.GOOD)
+                } else {
+                    StatusLine(stringResource(R.string.ed_hooks_failed_summary, label), Tone.BAD)
+                }
+            }
         }
     }
     Expandable(stringResource(R.string.ed_interception)) {
-        for (p in feature.interceptionPoints) Bullet(p)
+        val descriptions = stringArrayResource(R.array.interception_points)
+        // Map only entries that contain prose; bare API names are displayed verbatim.
+        val localizedIndices = when (feature) {
+            Feature.ANDROID_ID -> mapOf(1 to 0, 2 to 1)
+            Feature.DEVICE_INFO -> mapOf(0 to 2, 1 to 3)
+            Feature.LOCATION -> mapOf(2 to 4, 4 to 5)
+            Feature.CLIPBOARD -> mapOf(0 to 6)
+            Feature.SENSORS -> mapOf(0 to 7, 1 to 8)
+            Feature.NETWORK -> mapOf(0 to 9, 1 to 10, 2 to 11)
+            Feature.VPN_VISIBILITY -> mapOf(4 to 12, 5 to 13, 6 to 14, 7 to 15)
+            Feature.ISOLATION -> emptyMap()
+            Feature.CONTACTS -> mapOf(0 to 16)
+            Feature.TELEPHONY -> mapOf(0 to 17, 2 to 18, 3 to 19)
+            Feature.CRASH_GUARD -> mapOf(0 to 20)
+        }
+        feature.interceptionPoints.forEachIndexed { index, point ->
+            Bullet(localizedIndices[index]?.let { descriptions[it] } ?: point)
+        }
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        for (l in feature.limitations) Bullet(l)
+        val limitationsRes = when (feature) {
+            Feature.ANDROID_ID -> R.array.limit_android_id
+            Feature.DEVICE_INFO -> R.array.limit_device_info
+            Feature.LOCATION -> R.array.limit_location
+            Feature.CLIPBOARD -> R.array.limit_clipboard
+            Feature.SENSORS -> R.array.limit_sensors
+            Feature.NETWORK -> R.array.limit_network
+            Feature.VPN_VISIBILITY -> R.array.limit_vpn
+            Feature.ISOLATION -> R.array.limit_isolation
+            Feature.CONTACTS -> R.array.limit_contacts
+            Feature.TELEPHONY -> R.array.limit_telephony
+            Feature.CRASH_GUARD -> R.array.limit_crash_guard
+        }
+        for (limitation in stringArrayResource(limitationsRes)) Bullet(limitation)
     }
 }
 
@@ -619,14 +732,44 @@ private fun sensorOptions() = listOf(
 )
 
 @Composable
-private fun LocationSection(loc: LocationPolicy, editable: Boolean, hooks: List<HookStatus>, onChange: (LocationPolicy) -> Unit) {
+private fun LocationSection(
+    packageName: String,
+    loc: LocationPolicy,
+    editable: Boolean,
+    hooks: List<HookStatus>,
+    onChange: (LocationPolicy) -> Unit,
+) {
     SectionCard(Category.LOCATION.label(), icon = AppIcons.forCategory(Category.LOCATION)) {
         FeatureStatus(Feature.LOCATION, hooks)
         ModeSelector(locationOptions(), loc.mode, editable) { m -> onChange(loc.copy(mode = m)) }
+        if (loc.mode == Mode.RESTRICT) {
+            Spacer(Modifier.height(12.dp))
+            SystemDenialBlock(packageName, loc.systemDenial, editable, { onChange(loc.copy(systemDenial = it)) })
+        }
         if (loc.mode == Mode.SIMULATE) {
             Spacer(Modifier.height(8.dp))
             LocationEditor(loc, editable, onChange)
         }
+    }
+}
+
+/**
+ * Android permission withdrawal is reconciled from the saved policy.
+ */
+@Composable
+private fun SystemDenialBlock(packageName: String, enabled: Boolean, editable: Boolean, onEnabled: (Boolean) -> Unit,
+    title: Int = R.string.ed_loc_denial, description: Int = R.string.ed_loc_denial_desc) {
+    val app = appGuard()
+    val status by app.locationDenial.status.collectAsStateWithLifecycle()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = enabled, enabled = editable, onCheckedChange = onEnabled)
+    }
+    if (enabled && status.packageName == packageName && status.error != null) {
+        StatusLine(stringResource(R.string.ed_system_denial_problem), Tone.WARN)
     }
 }
 
@@ -661,7 +804,7 @@ private fun LocationEditor(loc: LocationPolicy, editable: Boolean, onChange: (Lo
         NumberField(stringResource(R.string.ed_altitude), alt, editable, Modifier.weight(1f)) { alt = it }
     }
     for (e in errors) StatusLine(e, Tone.BAD)
-    if (errors.isEmpty() && latV == 0.0 && lonV == 0.0) StatusLine("0, 0 is in the Atlantic Ocean; apps may treat it as \"no location\".", Tone.WARN)
+    if (errors.isEmpty() && latV == 0.0 && lonV == 0.0) StatusLine(stringResource(R.string.ed_location_zero_warning), Tone.WARN)
     Spacer(Modifier.height(4.dp))
     Button(
         onClick = { onChange(loc.copy(latitude = latV!!, longitude = lonV!!, accuracyMeters = accV, altitudeMeters = altV)) },
@@ -710,40 +853,14 @@ private fun IdentifierSection(
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
         Text(stringResource(R.string.ed_device_model), style = MaterialTheme.typography.titleSmall)
         FeatureStatus(Feature.DEVICE_INFO, hooks)
-        ModeSelector(deviceInfoOptions(), ids.deviceInfo, editable) { m -> onChange(ids.copy(deviceInfo = m)) }
+        ModeSelector(deviceInfoOptions(), ids.deviceInfo, editable) { m ->
+            val next = ids.copy(deviceInfo = m)
+            onChange(if (m == Mode.SIMULATE && ids.customDeviceProfile == null &&
+                ids.deviceProfile == io.github.imkamaran.appguard.policy.DeviceProfiles.DEFAULT_ID
+            ) next.withThisPhoneProfile() else next)
+        }
         if (ids.deviceInfo == Mode.SIMULATE) {
-            var open by remember { mutableStateOf(false) }
-            val selected = DeviceProfiles.byId(ids.deviceProfile)
-            ExposedDropdownMenuBox(expanded = open, onExpandedChange = { if (editable) open = it }) {
-                OutlinedTextField(
-                    value = selected?.label ?: stringResource(R.string.ed_unknown_profile),
-                    onValueChange = {},
-                    readOnly = true,
-                    enabled = editable,
-                    label = { Text(stringResource(R.string.ed_device_profile)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                )
-                ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    for (p in DeviceProfiles.ALL) {
-                        DropdownMenuItem(
-                            text = { Text("${p.label}  ·  ${p.model}") },
-                            onClick = {
-                                open = false
-                                onChange(ids.copy(deviceProfile = p.id))
-                            },
-                        )
-                    }
-                }
-            }
-            if (selected != null) {
-                Spacer(Modifier.height(6.dp))
-                KeyValue("MANUFACTURER", selected.manufacturer)
-                KeyValue("BRAND", selected.brand)
-                KeyValue("MODEL", selected.model)
-                KeyValue("DEVICE", selected.device)
-                KeyValue("PRODUCT", selected.product)
-            }
+            DeviceProfileEditor(ids, editable, onChange)
         }
     }
 }

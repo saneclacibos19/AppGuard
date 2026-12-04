@@ -44,11 +44,11 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before relying on any control, an
  ┌──────────────── AppGuard app (companion) ────────────────┐
  │ UI (Compose M3) → PolicyRepository                         │
  │   files/config.json  (canonical, private, atomic writes)   │
- │   └─publish─► "policies" prefs (MODE_WORLD_READABLE →      │
- │               LSPosed/Vector stores it under /data/misc,   │
- │               readable only by processes in module scope)  │
- │ AuditProvider ◄── ContentResolver.call("append") ─────────┐│
- │   (caller authenticated by binder uid; SQLite, bounded)   ││
+ │   └─publish─► one policy file per target UID under         │
+ │               the LSPosed/Vector preference directory      │
+ │               (no shared-file fallback)                   │
+ │ AuditReceiver ◄── explicit broadcast ────────────────────┐│
+ │   (sender UID checked; SQLite, bounded)                   ││
  └────────────────────────────────────────────────────────────┘│
  ┌──────── target app process (in module scope) ─────────┐    │
  │ XposedEntry → RemotePolicySource (XSharedPreferences,  │    │
@@ -79,7 +79,7 @@ Key design rules, enforced in code:
 
 ## Requirements
 
-- Rooted Android 10+ (tested on Android 14) with Magisk or KernelSU.
+- Rooted Android 14+ with Magisk or KernelSU.
 - LSPosed, or a fork such as Vector, with **Xposed API ≥ 93**, because the module uses LSPosed's new `XSharedPreferences`.
 
 ## Install and configure
@@ -105,9 +105,10 @@ Changes to Allow/Restrict/Simulate, location coordinates, the Android ID, the ki
 
 Release builds are signed with the key named in a root `keystore.properties`
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; never committed). Without that file
-they fall back to your local debug key, which cannot update the published APK.
+the release APK is unsigned. Use `:app:assembleDebug` for local testing; a debug APK cannot
+update the published APK.
 
-Toolchain: Gradle 9.4.1, AGP 9.2.1 (built-in Kotlin 2.2.10), compileSdk 36, minSdk 29,
+Toolchain: Gradle 9.4.1, AGP 9.2.1 (built-in Kotlin 2.2.10), compileSdk 36, minSdk 34,
 targetSdk 34, Compose BOM 2025.08.00, kotlinx-serialization 1.9.0, Xposed API 82 (compileOnly).
 All versions are pinned in `gradle/libs.versions.toml`.
 

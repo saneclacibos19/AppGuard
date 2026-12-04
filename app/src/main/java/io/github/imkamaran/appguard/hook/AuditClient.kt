@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * wakes only when there is something to send, waits [FLUSH_DELAY_MS] to batch, then sends one
  * explicit broadcast. Events are dropped (and counted) rather than ever slowing the app down.
  */
-internal class AuditClient(private val packageName: String) {
+internal class AuditClient(private val packageName: String, private val processName: String = "") {
 
     private class Pending(val event: AuditEvent, val count: AtomicInteger = AtomicInteger(1))
 
@@ -60,6 +60,7 @@ internal class AuditClient(private val packageName: String) {
         action: AuditAction,
         outcome: Outcome,
         detail: String = "",
+        revision: Long = 0,
     ) {
         val keep = when {
             category == Category.SYSTEM -> true
@@ -89,6 +90,8 @@ internal class AuditClient(private val packageName: String) {
             action = action,
             outcome = outcome,
             detail = detail,
+            revision = revision,
+            process = processName,
         )
         if (map.putIfAbsent(key, Pending(event)) != null) map[key]?.count?.incrementAndGet()
         ensureWorker()
@@ -130,6 +133,7 @@ internal class AuditClient(private val packageName: String) {
             batch += AuditEvent(
                 System.currentTimeMillis(), packageName, Process.myPid(), Category.SYSTEM, "audit.dropped",
                 Mode.ALLOW, AuditAction.HOOK_ERROR, Outcome.FAILED, "$lost events dropped (buffer full)", lost,
+                process = processName,
             )
         }
         if (batch.isEmpty()) return

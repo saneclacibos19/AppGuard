@@ -110,10 +110,35 @@ class SyntheticValuesTest {
     fun fingerprintFollowsThePlatformShape() {
         val profile = DeviceProfiles.byId("pixel_7")!!
         assertEquals(
-            "google/panther/panther:16/BP2A.250605.031.A3/2610281604:user/release-keys",
-            profile.fingerprint("16", "BP2A.250605.031.A3", "2610281604"),
+            "google/panther/panther:16/UQ1A.240205.002/11224170:user/release-keys",
+            profile.fingerprint("16"),
         )
         assertEquals(profile.device, profile.board)
         assertEquals(profile.device, profile.hardware)
+        // DISPLAY is the modelled build id, not the device's real one.
+        assertEquals(profile.build.id, profile.display)
+    }
+
+    @Test
+    fun everyProfileComesFromOneConsistentBuildRecord() {
+        for (profile in DeviceProfiles.ALL) {
+            assertTrue("${profile.id} is malformed", profile.isWellFormed())
+            val fp = profile.fingerprint("16")
+            // brand/product/device:release/id/incremental:type/tags, all from the same profile.
+            assertEquals(
+                "${profile.brand}/${profile.product}/${profile.device}:16/${profile.build.id}/${profile.build.incremental}:${profile.build.type}/${profile.build.tags}",
+                fp,
+            )
+            assertTrue("${profile.id} fingerprint mismatch", fp.contains(profile.build.id))
+            assertFalse("${profile.id} leaks a real build id", profile.build.id.isBlank())
+        }
+    }
+
+    @Test
+    fun aMalformedBuildRecordIsRejected() {
+        val good = DeviceProfiles.byId("pixel_7")!!
+        assertTrue(good.isWellFormed())
+        assertFalse(good.copy(build = good.build.copy(id = "")).isWellFormed())
+        assertFalse(good.copy(build = good.build.copy(tags = "release\nkeys")).isWellFormed())
     }
 }

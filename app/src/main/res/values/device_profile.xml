@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_profile_this_phone">This phone</string>
+    <string name="device_profile_base">Base template</string>
+    <string name="device_profile_edit">Customize profile</string>
+    <string name="device_profile_reset">Use template values</string>
+    <string name="device_profile_apply">Apply profile</string>
+    <string name="device_profile_cancel">Cancel</string>
+    <string name="device_profile_custom">Custom profile</string>
+    <string name="device_profile_invalid">The saved profile is invalid. Customize it again or restore the template.</string>
+    <string name="device_profile_text_rule">Use 1–64 printable ASCII characters without leading or trailing spaces.</string>
+    <string name="device_profile_token_rule">Use 1–64 letters A–Z, digits, dots, underscores, commas, or hyphens.</string>
+    <string name="device_profile_soc_rule">Leave empty or use up to 32 printable ASCII characters without spaces at the ends.</string>
+    <string name="device_profile_note">Save the policy, then restart the target app. Android version, API level, and security patch stay unchanged.</string>
+    <string name="device_profile_fingerprint">Build fingerprint</string>
+    <string name="device_profile_manufacturer">Manufacturer</string>
+    <string name="device_profile_brand">Brand</string>
+    <string name="device_profile_model">Model</string>
+    <string name="device_profile_device">Device codename</string>
+    <string name="device_profile_product">Product</string>
+    <string name="device_profile_board">Board</string>
+    <string name="device_profile_hardware">Hardware</string>
+    <string name="device_profile_build_id">Build ID</string>
+    <string name="device_profile_build_incremental">Incremental build version</string>
+    <string name="device_profile_build_type">Build type</string>
+    <string name="device_profile_build_tags">Build tags</string>
+    <string name="device_profile_build_host">Build host</string>
+    <string name="device_profile_build_user">Build user</string>
+    <string name="device_profile_build_socmodel">SoC model</string>
+</resources>

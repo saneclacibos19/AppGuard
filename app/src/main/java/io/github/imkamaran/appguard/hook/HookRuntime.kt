@@ -28,6 +28,7 @@ internal class HookRuntime(
         }
         install(Feature.ANDROID_ID) {
             IdentifierHooks.installAndroidId(this) + "; " +
+                SettingsAidHooks.install(this) + "; " +
                 IdentifierHooks.installAdvertisingId(this) + "; " +
                 IdentifierHooks.installDrm(this)
         }
@@ -61,17 +62,18 @@ internal class HookRuntime(
     }
 
     private inline fun install(feature: Feature, block: () -> String) {
+        val revision = source.current()?.effective?.revision ?: 0L
         try {
             val detail = block()
-            audit.record(AuditLevel.OFF, Category.SYSTEM, "hook:${feature.name}", Mode.ALLOW, AuditAction.HOOK_INSTALLED, Outcome.SUCCEEDED, detail)
+            audit.record(AuditLevel.OFF, Category.SYSTEM, "hook:${feature.name}", Mode.ALLOW, AuditAction.HOOK_INSTALLED, Outcome.SUCCEEDED, detail, revision)
         } catch (t: Throwable) {
             HookLog.w("${feature.name} hooks unavailable in $packageName", t)
-            audit.record(AuditLevel.OFF, Category.SYSTEM, "hook:${feature.name}", Mode.ALLOW, AuditAction.HOOK_FAILED, Outcome.FAILED, t.toString().take(200))
+            audit.record(AuditLevel.OFF, Category.SYSTEM, "hook:${feature.name}", Mode.ALLOW, AuditAction.HOOK_FAILED, Outcome.FAILED, t.toString().take(200), revision)
         }
     }
 
     fun record(policy: EffectivePolicy, category: Category, api: String, mode: Mode, action: AuditAction, outcome: Outcome, detail: String = "") {
-        audit.record(policy.auditLevel, category, api, mode, action, outcome, detail)
+        audit.record(policy.auditLevel, category, api, mode, action, outcome, detail, source.current()?.effective?.revision ?: 0L)
     }
 
     fun onHookError(feature: Feature, api: String, t: Throwable) {

@@ -110,6 +110,9 @@ fun AuditScreen(modifier: Modifier) {
     }
     val packages by produceState(emptyList<String>(), version) { value = withContext(Dispatchers.IO) { app.audit.eventPackages() } }
 
+    // "Export" is a decision: the file leaves the app and, with redaction off, carries the values.
+    var confirmExport by remember { mutableStateOf<Boolean?>(null) }
+
     fun export(uri: Uri?, csv: Boolean) {
         if (uri == null) return
         scope.launch {
@@ -145,8 +148,8 @@ fun AuditScreen(modifier: Modifier) {
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.audit_more)) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_json)) }, onClick = { menu = false; jsonLauncher.launch("appguard-audit-$stamp.json") })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_csv)) }, onClick = { menu = false; csvLauncher.launch("appguard-audit-$stamp.csv") })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_json)) }, onClick = { menu = false; confirmExport = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_export_csv)) }, onClick = { menu = false; confirmExport = true })
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.audit_delete_events)) },
                             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
@@ -239,6 +242,22 @@ fun AuditScreen(modifier: Modifier) {
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
+
+    confirmExport?.let { csv ->
+        AlertDialog(
+            onDismissRequest = { confirmExport = null },
+            title = { Text(stringResource(R.string.audit_export_confirm_title)) },
+            text = { Text(stringResource(R.string.audit_export_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val asCsv = csv
+                    confirmExport = null
+                    if (asCsv) csvLauncher.launch("appguard-audit-$stamp.csv") else jsonLauncher.launch("appguard-audit-$stamp.json")
+                }) { Text(stringResource(R.string.audit_export_confirm_yes)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmExport = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 }
 
 @Composable
@@ -249,4 +268,5 @@ private fun OutcomePill(e: AuditEvent) {
         io.github.imkamaran.appguard.policy.Outcome.UNDETERMINED -> Tone.WARN
     }
     StatusPill(e.outcome.label(), tone)
+
 }

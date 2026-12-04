@@ -9,6 +9,8 @@ import io.github.imkamaran.appguard.policy.Feature
 import io.github.imkamaran.appguard.policy.Mode
 import io.github.imkamaran.appguard.policy.Outcome
 import io.github.imkamaran.appguard.policy.PolicyTemplate
+import io.github.imkamaran.appguard.policy.ContactSource
+import io.github.imkamaran.appguard.policy.SensorGroup
 
 /** Resource-backed names for the enums shown in the UI; the policy module stays language-neutral. */
 @Composable
@@ -78,6 +80,30 @@ fun Mode.label(): String = stringResource(
         Mode.SIMULATE -> R.string.mode_simulate
     },
 )
+
+@Composable
+fun ContactSource.localizedEntry(): Triple<String, String, String> {
+    val (labelRes, descriptionRes) = when (id) {
+        "contacts" -> R.string.contact_source_contacts to R.string.contact_source_contacts_desc
+        "call_log" -> R.string.contact_source_call_log to R.string.contact_source_call_log_desc
+        "calendar" -> R.string.contact_source_calendar to R.string.contact_source_calendar_desc
+        else -> return Triple(id, label, description)
+    }
+    return Triple(id, stringResource(labelRes), stringResource(descriptionRes))
+}
+
+@Composable
+fun SensorGroup.localizedEntry(): Triple<String, String, String> {
+    val (labelRes, descriptionRes) = when (id) {
+        "motion" -> R.string.sensor_group_motion to R.string.sensor_group_motion_desc
+        "compass" -> R.string.sensor_group_compass to R.string.sensor_group_compass_desc
+        "environment" -> R.string.sensor_group_environment to R.string.sensor_group_environment_desc
+        "activity" -> R.string.sensor_group_activity to R.string.sensor_group_activity_desc
+        "body" -> R.string.sensor_group_body to R.string.sensor_group_body_desc
+        else -> return Triple(id, label, description)
+    }
+    return Triple(id, stringResource(labelRes), stringResource(descriptionRes))
+}
 
 @Composable
 fun Outcome.label(): String = stringResource(

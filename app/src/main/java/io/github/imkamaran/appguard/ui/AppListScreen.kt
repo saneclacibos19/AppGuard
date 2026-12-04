@@ -80,7 +80,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
             placeholder = { Text(stringResource(R.string.apps_search)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") }
+                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.search_clear)) }
             },
             singleLine = true,
         )

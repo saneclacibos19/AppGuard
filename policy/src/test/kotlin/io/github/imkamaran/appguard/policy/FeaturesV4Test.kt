@@ -179,6 +179,30 @@ class RestartAdvisorTest {
         assertTrue(RestartAdvisor.startupFieldsDiffer(null, base))
         assertTrue(RestartAdvisor.startupFieldsDiffer(base.copy(enabled = false), base))
         assertTrue(RestartAdvisor.startupFieldsDiffer(base, base.copy(identifiers = IdentifierPolicy(deviceInfo = Mode.SIMULATE))))
+        // The modelled build is start-up only as well, but switching the profile while the feature
+        // is off changes nothing an app could read.
+        val simulating = base.copy(identifiers = IdentifierPolicy(deviceInfo = Mode.SIMULATE, deviceProfile = "pixel_7"))
+        assertTrue(
+            RestartAdvisor.startupFieldsDiffer(
+                simulating,
+                simulating.copy(identifiers = simulating.identifiers.copy(deviceProfile = "galaxy_s23")),
+            ),
+        )
+        // With the feature explicitly off, a different profile changes nothing an app can read;
+        // with DEFAULT it may inherit a global SIMULATE, so the advisor stays conservative.
+        val off = base.copy(identifiers = IdentifierPolicy(deviceInfo = Mode.ALLOW, deviceProfile = "pixel_7"))
+        assertFalse(
+            RestartAdvisor.startupFieldsDiffer(
+                off,
+                off.copy(identifiers = off.identifiers.copy(deviceProfile = "galaxy_s23")),
+            ),
+        )
+        assertTrue(
+            RestartAdvisor.startupFieldsDiffer(
+                base,
+                base.copy(identifiers = base.identifiers.copy(deviceProfile = "galaxy_s23")),
+            ),
+        )
         assertFalse(RestartAdvisor.startupFieldsDiffer(base, base.copy(clipboard = ClipboardPolicy(Mode.RESTRICT))))
         assertFalse(RestartAdvisor.startupFieldsDiffer(base, base.copy(enabled = false)))
     }

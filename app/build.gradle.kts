@@ -5,8 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release key: keystore.properties at the repo root (never committed). Without it, release
-// builds fall back to the local debug key so anyone can build.
+// Release key: keystore.properties at the repo root (never committed).
+// Without it, release APKs are unsigned; use assembleDebug for local testing.
 val releaseKey = rootProject.file("keystore.properties").takeIf { it.isFile }?.let { f ->
     Properties().apply { f.inputStream().use { load(it) } }
 }
@@ -22,8 +22,8 @@ android {
         // Audit sender identity exists only from Android 14 (see AuditReceiver).
         minSdk = 34
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.5.1"
+        versionCode = 6
+        versionName = "0.60"
     }
 
     signingConfigs {
@@ -42,7 +42,7 @@ android {
             // Hook entry points are looked up by name from assets/xposed_init; shrinking is not
             // worth the risk for a module of this size.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

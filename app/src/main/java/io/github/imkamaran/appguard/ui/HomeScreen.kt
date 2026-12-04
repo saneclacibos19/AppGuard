@@ -67,6 +67,13 @@ fun HomeScreen(modifier: Modifier, onOpenApp: (String) -> Unit, onOpenTab: (Scre
     val publish by app.policies.publishStatus.collectAsStateWithLifecycle()
     val auditVersion by app.audit.version.collectAsStateWithLifecycle()
     val tz = remember { TimeZone.getDefault() }
+    val rootAttempt = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val rootResult by produceState<Boolean?>(null, rootAttempt.intValue) {
+        if (rootAttempt.intValue == 0) return@produceState
+        value = null
+        value = io.github.imkamaran.appguard.apps.RootShell.run("id -u").getOrNull()?.trim() == "0"
+        if (value == true) app.policies.republish()
+    }
     val recent by produceState(emptyList<AuditEvent>(), auditVersion) {
         value = withContext(Dispatchers.IO) {
             app.audit.query(
@@ -113,7 +120,12 @@ fun HomeScreen(modifier: Modifier, onOpenApp: (String) -> Unit, onOpenTab: (Scre
         }
         if (publish.error != null || (!publish.remoteAvailable && ModuleStatus.isActive)) item {
             SectionCard(stringResource(R.string.home_not_shared_title), icon = Icons.Filled.Warning) {
-                StatusLine(publish.error ?: stringResource(R.string.home_not_shared_body), Tone.BAD)
+                StatusLine(stringResource(R.string.home_not_shared_body), Tone.BAD)
+                Text(stringResource(R.string.home_root_hint))
+                TextButton(onClick = { rootAttempt.intValue++ }) { Text(stringResource(R.string.home_root_check)) }
+                rootResult?.let { ok ->
+                    StatusLine(stringResource(if (ok) R.string.home_root_ok else R.string.home_root_missing), if (ok) Tone.GOOD else Tone.WARN)
+                }
             }
         }
         item {

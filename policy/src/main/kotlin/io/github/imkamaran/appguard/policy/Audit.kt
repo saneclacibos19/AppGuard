@@ -47,6 +47,17 @@ data class AuditEvent(
     val detail: String = "",
     /** Number of identical events coalesced into this one. */
     val count: Int = 1,
+    /**
+     * Revision of the policy the sending process applied (`updatedAt`), or 0 when unknown. Lets the
+     * companion compare "the process applied revision N" with "revision M is saved" instead of
+     * treating any report as proof that the current policy is in force.
+     */
+    val revision: Long = 0,
+    /**
+     * Process the event came from (`com.example.a` or `com.example.a:remote`). A report from one
+     * process does not prove anything about another one.
+     */
+    val process: String = "",
 )
 
 object AuditCodec {

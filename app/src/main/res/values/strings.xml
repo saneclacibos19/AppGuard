@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AppGuard</string>
+    <string name="app_name" translatable="false">AppGuard</string>
     <string name="xposed_description">Per-app control of location, device identifier, clipboard and sensor API behavior, with a local audit log.</string>
 
     <!-- Recommended scope shown by LSPosed; users add the apps they configure. -->
-    <string-array name="xposed_scope">
+    <string-array name="xposed_scope" translatable="false">
         <item>io.github.imkamaran.agprobe</item>
     </string-array>
 
     <!-- UI text -->
-<string name="tab_home">Home</string>
+    <string name="tab_home">Home</string>
     <string name="tab_apps">Apps</string>
     <string name="tab_audit">Audit log</string>
     <string name="tab_settings">Settings</string>
@@ -17,16 +17,16 @@
     <string name="tile_enforcing">Enforcing</string>
     <string name="tile_paused">Paused</string>
     <string name="channel_blocked">Access blocked</string>
-    <string name="channel_blocked_desc">Alerts when a policy blocks an app\'s privacy access</string>
+    <string name="channel_blocked_desc">Alerts when a policy blocks an app\'s access to private data</string>
     <string name="notif_access_blocked">%1$s access blocked</string>
     <string name="about_title">AppGuard</string>
     <string name="about_version">Version %1$s · policy schema v%2$s</string>
-    <string name="about_tagline">Per-app privacy controls for rooted Android. Choose, app by app, what each one can see of your location, network, SIM, identifiers, contacts, clipboard and sensors.</string>
+    <string name="about_tagline">Privacy controls for rooted Android. Choose what each app can see: location, network and SIM details, identifiers, contacts, clipboard and sensors.</string>
     <string name="about_developer">Developer</string>
     <string name="about_github">@%1$s on GitHub</string>
-    <string name="about_stays">Everything stays on this device: no network access, accounts or telemetry. Policies only take effect in apps you both configure here and add to the module scope.</string>
+    <string name="about_stays">Everything stays on this device: no network access, accounts or telemetry. A policy applies only to apps you configure here and add to AppGuard’s module scope.</string>
     <string name="about_open">Open %1$s</string>
-    <string name="vpn_add_client">Add VPN / proxy client</string>
+    <string name="vpn_add_client">Add VPN or proxy client</string>
     <string name="vpn_confirm_ports">Confirm local ports</string>
     <string name="vpn_search_apps">Search installed apps</string>
     <string name="vpn_no_apps">No apps available.</string>
@@ -36,14 +36,14 @@
     <string name="vpn_no_ports">No local ports found. This client can still be hidden from the app: it will not appear in its package list.</string>
     <string name="vpn_select_ports">Select the local ports to block for this app.</string>
     <string name="vpn_cancel">Cancel</string>
-    <string name="vpn_hide_without">Hide without ports</string>
+    <string name="vpn_hide_without">Hide without blocking ports</string>
     <string name="vpn_confirm">Confirm ports</string>
     <string name="vpn_back">Back</string>
     <string name="apps_filter_all">All</string>
     <string name="apps_filter_policy">With policy</string>
     <string name="apps_filter_user">User apps</string>
     <string name="apps_filter_system">System apps</string>
-    <string name="apps_search">Search by name or package</string>
+    <string name="apps_search">Search by app or package name</string>
     <string name="apps_select">Select</string>
     <string name="apps_deselect_all">Deselect all</string>
     <string name="apps_select_all">Select all</string>
@@ -52,15 +52,15 @@
     <string name="apps_disable">Disable</string>
     <string name="apps_template">Template…</string>
     <string name="apps_no_matching">No matching apps</string>
-    <string name="apps_no_matching_in">No matching apps in %1$s.</string>
-    <string name="apps_nothing_to_show">There are no %1$s to show.</string>
-    <string name="apps_restart">Restart</string>
-    <string name="apps_protected">Protected</string>
+    <string name="apps_no_matching_in">No matching apps in “%1$s”.</string>
+    <string name="apps_nothing_to_show">No apps in “%1$s”.</string>
+    <string name="apps_restart">Restart needed</string>
+    <string name="apps_protected">System component</string>
     <string name="apps_audit_only">Audit only</string>
     <string name="apps_paused">Paused</string>
     <string name="apps_policy_off">Policy off</string>
     <string name="apps_apply_template">Apply the template to %1$d apps</string>
-    <string name="apps_no_templates">No templates yet. Save one from a policy editor.</string>
+    <string name="apps_no_templates">No templates yet. Open an app’s policy to save one.</string>
     <string name="common_cancel">Cancel</string>
     <string name="audit_range_1h">1 h</string>
     <string name="audit_range_24h">24 h</string>
@@ -70,9 +70,12 @@
     <string name="audit_action_modified">Modified</string>
     <string name="audit_action_observed">Observed</string>
     <string name="audit_action_hooks">Hook status</string>
+    <string name="audit_export_confirm_title">Export the audit log?</string>
+    <string name="audit_export_confirm_body">The export is saved outside AppGuard. If “Hide sensitive values” is off, the export may include values that policies restricted or simulated.</string>
+    <string name="audit_export_confirm_yes">Export</string>
     <string name="audit_exported">Exported events: %1$d.</string>
     <string name="audit_export_failed">Export failed: %1$s</string>
-    <string name="audit_search">Search package, API, detail</string>
+    <string name="audit_search">Search by package, API or event details</string>
     <string name="audit_clear_search">Clear search</string>
     <string name="audit_more">More</string>
     <string name="audit_export_json">Export JSON</string>
@@ -82,20 +85,20 @@
     <string name="audit_no_events">No matching events.</string>
     <string name="audit_col_time">Time</string>
     <string name="audit_col_app">App</string>
-    <string name="audit_col_pid">Process id</string>
+    <string name="audit_col_pid">PID</string>
     <string name="audit_col_category">Category</string>
     <string name="audit_col_api">API / event</string>
     <string name="audit_col_policy">Policy</string>
     <string name="audit_col_action">Action</string>
     <string name="audit_col_outcome">Outcome</string>
     <string name="audit_col_count">Occurrences</string>
-    <string name="audit_col_detail">Detail</string>
+    <string name="audit_col_detail">Details</string>
     <string name="audit_close">Close</string>
     <string name="audit_delete_all_title">Delete all events?</string>
     <string name="audit_delete_pkg_title">Delete events for %1$s?</string>
     <string name="audit_delete_warning">Deleted events cannot be recovered. Hook status for the affected apps is reset too.</string>
     <string name="audit_delete">Delete</string>
-    <string name="apps_no_match_query">Nothing matches "%1$s" in %2$s.</string>
+    <string name="apps_no_match_query">No apps match “%1$s” in “%2$s”.</string>
     <string name="action_observed">Observed</string>
     <string name="action_restricted">Restricted</string>
     <string name="action_simulated">Simulated</string>
@@ -122,28 +125,28 @@
     <string name="home_not_shared_title">Configuration not shared</string>
     <string name="home_not_shared_body">Scoped apps cannot read the configuration yet.</string>
     <string name="home_whats_protected">What\'s protected</string>
-    <string name="home_whats_protected_sub">Apps whose policy changes each kind of data.</string>
-    <string name="home_recent">Recently protected</string>
+    <string name="home_whats_protected_sub">Number of apps with a policy that changes each type of data.</string>
+    <string name="home_recent">Recent restrictions</string>
     <string name="home_see_all">See all</string>
-    <string name="home_nothing_title">Nothing blocked yet</string>
-    <string name="home_nothing_body">Accesses that a policy restricts or replaces appear here. The audit log also lists calls that were only observed.</string>
+    <string name="home_nothing_title">No restrictions yet</string>
+    <string name="home_nothing_body">Calls whose results a policy restricts or replaces appear here. The audit log also shows calls that AppGuard observed without changing them.</string>
     <string name="home_help">Help</string>
     <string name="home_troubleshooting">Troubleshooting</string>
-    <string name="home_tip_scope">A policy applies only if the app is also ticked in AppGuard\'s scope in the LSPosed/Vector manager.</string>
+    <string name="home_tip_scope">A policy applies only if the app is selected in AppGuard’s scope in the LSPosed or Vector manager.</string>
     <string name="home_tip_restart">Most hooks are installed when the app process starts: force-stop the app after enabling its policy.</string>
     <string name="home_tip_reports">Each policy page shows whether hooks initialized in that app and when they last reported.</string>
-    <string name="home_tip_misbehaves">If an app misbehaves, switch its policy off (or use the kill switch); the app keeps its normal behavior on next start.</string>
+    <string name="home_tip_misbehaves">If an app stops working as expected, turn off its policy or pause protection for all apps. The app will behave normally the next time it starts.</string>
     <string name="home_hook_api">Hook API %1$s · Android %2$s (API %3$d)</string>
     <string name="home_config_shared"> · configuration shared %1$s</string>
     <string name="home_module_inactive">Module not active</string>
     <string name="home_module_inactive_body">Enable AppGuard in the LSPosed/Vector manager, then force-stop and reopen AppGuard.</string>
     <string name="home_paused">Protection paused</string>
-    <string name="home_paused_body">All policies are off until you resume.</string>
+    <string name="home_paused_body">Policies won’t take effect until you resume protection.</string>
     <string name="home_active">Protection active</string>
     <string name="home_none_enabled">No app has an active policy yet. Open Apps to choose what each app can see.</string>
     <string name="home_enforced">Your policies are being enforced.</string>
     <string name="home_enforce">Enforce policies</string>
-    <string name="home_kill_hint">Kill switch: off pauses every policy within seconds.</string>
+    <string name="home_kill_hint">Turn this off to pause all policies within a few seconds.</string>
     <string name="home_privacy_report">Privacy report</string>
     <string name="home_report_summary">%1$d events in the last %2$d days</string>
     <string name="home_not_limited">Not limited</string>
@@ -157,7 +160,7 @@
         <item quantity="other">events this week</item>
     </plurals>
     <plurals name="apps_in_category">
-        <item quantity="one">1 app</item>
+        <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="set_appearance">Appearance</string>
@@ -167,7 +170,7 @@
     <string name="set_dynamic_color">Dynamic color</string>
     <string name="set_dynamic_desc">Use colors from your wallpaper.</string>
     <string name="set_defaults_title">Default policy behavior</string>
-    <string name="set_defaults_sub">Used by categories set to "Default" in an app\'s policy. Applies only to apps with an enabled policy; other apps are never modified.</string>
+    <string name="set_defaults_sub">These settings apply when an enabled app policy uses “Default” for a category. Apps without an enabled policy are not affected.</string>
     <string name="set_loc">Location</string>
     <string name="set_clip">Clipboard reads</string>
     <string name="set_sensors">Sensors (Restrict hides each app\'s selected sensor groups)</string>
@@ -181,28 +184,32 @@
     <string name="set_level_off">Off</string>
     <string name="set_level_actions">Modifications</string>
     <string name="set_level_all">Everything</string>
-    <string name="set_log_off">No privacy events are recorded.</string>
+    <string name="set_log_off">No data access events are logged.</string>
     <string name="set_log_actions">Records calls where a policy restricted or simulated a result.</string>
-    <string name="set_log_all">Also records calls that were only observed and passed through.</string>
-    <string name="set_redact">Redact sensitive values</string>
+    <string name="set_log_all">Also records calls that AppGuard observed without changing them.</string>
+    <string name="set_redact">Hide sensitive values</string>
     <string name="set_redact_desc">Hides synthetic identifiers and coordinates in event details. Clipboard contents and real identifiers are never logged either way.</string>
-    <string name="set_notifications">Access notifications</string>
-    <string name="set_notifications_desc">Post a notification when a restricted access is blocked.</string>
+    <string name="set_notifications">Blocked access alerts</string>
+    <string name="set_notifications_desc">Notify when a policy blocks access.</string>
     <string name="set_retention">Retention</string>
     <string name="set_keep_days">Keep events for %1$d days</string>
     <string name="set_keep_max">Keep at most %1$d events</string>
-    <string name="set_apply_retention">Apply retention now</string>
+    <string name="set_apply_retention">Clean up the log now</string>
     <string name="set_backup">Backup &amp; restore</string>
     <string name="set_backup_sub">Export or import the complete configuration: policies, templates and settings.</string>
     <string name="set_export">Export</string>
     <string name="set_import">Import</string>
-    <string name="set_recovery">Recovery &amp; housekeeping</string>
-    <string name="set_recovery_1">Turning a policy off makes the app\'s hooks pass everything through within a few seconds; restart the app for a clean state.</string>
+    <string name="set_recovery">Recovery and cleanup</string>
+    <string name="set_recovery_1">After you turn off a policy, AppGuard stops changing the app’s calls within a few seconds. Restart the app to return it to its original state.</string>
     <string name="set_recovery_2">If AppGuard itself cannot be opened, disable the module in the LSPosed/Vector manager: apps return to normal on their next start.</string>
     <string name="set_disable_all">Disable all policies</string>
-    <string name="set_clean">Clean uninstalled</string>
+    <string name="set_clean">Remove policies for uninstalled apps</string>
     <string name="set_removed_n">Removed policies for uninstalled apps: %1$d.</string>
     <string name="set_all_installed">All policies belong to installed apps.</string>
+    <string name="set_denials">Revoked Android permissions</string>
+    <string name="set_denials_sub">AppGuard records permissions before revoking them so they can be restored even after a policy is deleted.</string>
+    <string name="set_denials_none">No permissions have been revoked.</string>
+    <string name="set_denials_failed">Could not restore permissions: %1$s</string>
     <string name="set_diagnostics">Compatibility diagnostics</string>
     <string name="set_hook_runtime">Hook runtime</string>
     <string name="set_hook_active">active, Xposed API %1$d</string>
@@ -211,6 +218,9 @@
     <string name="set_available">available</string>
     <string name="set_unavailable">unavailable</string>
     <string name="set_problem">Problem</string>
+    <string name="set_policy_channel">Policy channel</string>
+    <string name="set_policy_publish_problem">Could not publish policies. Check root access and LSPosed.</string>
+    <string name="set_policy_channel_per_app">one file per app, readable by that app only</string>
     <string name="set_schema">Policy schema</string>
     <string name="set_android">Android</string>
     <string name="set_device">Device</string>
@@ -219,53 +229,78 @@
     <string name="set_status_unverified">not verified</string>
     <string name="set_status_missing">not implemented</string>
     <string name="set_disable_all_title">Disable all policies?</string>
-    <string name="set_disable_all_body">Every app policy is switched off. Settings are kept so you can re-enable them individually.</string>
+    <string name="set_disable_all_body">This turns off every app policy without deleting its settings. You can turn policies back on individually.</string>
     <string name="set_disable_all_confirm">Disable all</string>
     <string name="set_restore_title">Restore backup?</string>
     <string name="set_restore_body">This replaces all policies, templates and settings.</string>
     <string name="set_backup_exported">Backup exported.</string>
     <string name="set_export_failed">Export failed: %1$s</string>
     <string name="set_read_failed">Could not read the file: %1$s</string>
+    <string name="set_restore_failed">The backup was not restored: %1$s</string>
     <string name="set_restored">Backup restored.</string>
     <string name="set_restore">Restore</string>
-    <string name="set_notif_denied">Notification permission denied. Allow it in system settings to get access notifications.</string>
+    <string name="set_notif_denied">To get blocked access alerts, allow AppGuard notifications in Android settings.</string>
     <string name="ed_back">Back</string>
     <string name="ed_delete_policy">Delete policy</string>
     <string name="ed_never_hooks">AppGuard does not hook this package: it is a system component.</string>
     <string name="ed_apply_policy">Apply policy</string>
     <string name="ed_settings_apply">Settings below apply to this app.</string>
-    <string name="ed_settings_off">Off: the app keeps its normal behavior; settings below are kept.</string>
+    <string name="ed_settings_off">The app works as usual. Your settings are kept.</string>
+    <string name="ed_resolver_issue">Not applied: %1$s</string>
     <string name="ed_protected_now">Protected now</string>
     <string name="ed_apply_template">Apply template</string>
     <string name="ed_save_template">Save as template</string>
     <string name="ed_restart_needed">Restart needed</string>
-    <string name="ed_restart_body">Policy changed since last app start. Force-stop the app for all changes to take effect.</string>
-    <string name="ed_stopped">App stopped; its next start applies the policy.</string>
+    <string name="ed_restart_body">The policy changed after the app started. Force-stop and reopen the app to apply all changes.</string>
+    <string name="ed_stopped">App stopped. The policy will take effect the next time it starts.</string>
     <string name="ed_stop_failed">Could not stop the app: %1$s</string>
     <string name="ed_not_applied">Not applied</string>
     <string name="ed_network_name">Network name</string>
     <string name="ed_bssid">BSSID</string>
-    <string name="ed_network_derived">Derived from this app\'s identity; rotating the identity under Device identifiers changes it.</string>
-    <string name="ed_no_seed">No identity seed yet; save the policy once to create one.</string>
-    <string name="ed_empty_profile">Empty profile</string>
+    <string name="ed_network_derived">Based on this app’s simulated identity. To change it, generate a new identity under “Device identifiers”.</string>
+    <string name="ed_no_seed">Save the policy to generate a simulated identity for this app.</string>
+    <string name="ed_empty_profile">Hide other installed apps</string>
     <string name="ed_empty_profile_desc">This app sees system apps only. Other installed apps disappear from its package queries, as if it ran in an empty work profile. Sharing, the file picker and file access keep working.</string>
-    <string name="ed_vpn_clients">VPN / proxy clients</string>
+    <string name="ed_vpn_clients">VPN and proxy clients</string>
     <string name="ed_no_client">No client selected. Local proxy ports stay reachable from this app.</string>
     <string name="ed_no_ports">Hidden from this app; no local ports</string>
     <string name="ed_remove_client">Remove %1$s</string>
-    <string name="ed_add_client">+ Add VPN / proxy client</string>
+    <string name="ed_add_client">+ Add VPN or proxy client</string>
+    <string name="ed_vpn_unknown_chains">Firewall chains not owned by this installation, left untouched: %1$s</string>
+    <string name="ed_vpn_rules_problem">Could not apply or verify network access rules.</string>
     <string name="ed_blocked_rules">Blocked local ports in this policy set: %1$d.</string>
     <string name="ed_data_hidden">Data hidden by Restrict</string>
     <string name="ed_sensor_hidden">Sensor groups hidden by Restrict</string>
     <string name="ed_crash_guard">Crash-loop protection</string>
     <string name="ed_audit">Audit logging</string>
-    <string name="ed_audit_sub">Records intercepted calls for this app in the local audit log. Values are redacted unless redaction is turned off in Settings; clipboard contents and real identifiers are never recorded.</string>
+    <string name="ed_audit_sub">Logs intercepted calls from this app. Choose whether to hide sensitive values in Settings. Clipboard contents and real identifiers are never logged.</string>
     <string name="ed_audit_toggle">Log events for this app</string>
     <string name="ed_delete_title">Delete policy?</string>
-    <string name="ed_delete_body">All settings for this app, including its synthetic identity, are removed. The app gets its original behavior.</string>
+    <string name="ed_delete_body">This removes all settings for this app, including its simulated identity. The app will return to its usual behavior.</string>
     <string name="ed_no_templates">No templates available.</string>
     <string name="ed_save_template_desc">Save the current settings as a reusable template.</string>
     <string name="ed_template_name">Template name</string>
+    <string name="ed_template_applied">Applied template “%1$s”</string>
+    <string name="ed_template_saved">Saved template “%1$s”</string>
+    <string name="ed_phone_hidden">Hidden</string>
+    <string name="ed_location_zero_warning">The coordinates 0, 0 are in the Atlantic Ocean. Some apps may treat them as an unknown location.</string>
+    <string name="search_clear">Clear search</string>
+    <string name="contact_source_contacts">Contacts</string>
+    <string name="contact_source_contacts_desc">People, phone numbers, email addresses and groups</string>
+    <string name="contact_source_call_log">Call log</string>
+    <string name="contact_source_call_log_desc">Incoming, outgoing and missed calls</string>
+    <string name="contact_source_calendar">Calendar</string>
+    <string name="contact_source_calendar_desc">Calendars, events, attendees and reminders</string>
+    <string name="sensor_group_motion">Motion</string>
+    <string name="sensor_group_motion_desc">Accelerometer, gyroscope, gravity, linear acceleration, rotation vectors and significant motion</string>
+    <string name="sensor_group_compass">Compass</string>
+    <string name="sensor_group_compass_desc">Magnetometer, orientation (heading) and geomagnetic rotation vector</string>
+    <string name="sensor_group_environment">Environment</string>
+    <string name="sensor_group_environment_desc">Light, pressure, proximity, humidity and temperature</string>
+    <string name="sensor_group_activity">Activity</string>
+    <string name="sensor_group_activity_desc">Step counter and step detector</string>
+    <string name="sensor_group_body">Body</string>
+    <string name="sensor_group_body_desc">Heart rate and heartbeat</string>
     <string name="ed_save">Save</string>
     <string name="ed_unknown_carrier">Unknown carrier</string>
     <string name="ed_carrier">Carrier</string>
@@ -277,15 +312,26 @@
     <string name="ed_module_off">Module not active; nothing is enforced.</string>
     <string name="ed_policy_off">Policy is off; the app is not modified.</string>
     <string name="ed_no_report">No report from this app yet. Make sure it is in AppGuard\'s scope in the LSPosed/Vector manager, then restart it.</string>
-    <string name="ed_last_start">Last start reported at %1$s (pid %2$d).</string>
+    <string name="ed_revision_stale">The process applies revision %1$d, but revision %2$d is saved: restart the app to apply the current policy.</string>
+    <string name="ed_revision_applied">Applied revision: %1$d.</string>
+    <string name="ed_legacy_report">Older hook reports without a process name (not counted): %1$d.</string>
+    <string name="ed_last_start_process">Last start of %3$s: %1$s (PID %2$d).</string>
+    <string name="ed_hooks_ok_process">Hooks installed in %2$s at %1$s: %3$s</string>
+    <string name="ed_hooks_installed_summary">Hooks installed in %2$s at %1$s.</string>
+    <string name="ed_hooks_failed_process">Hooks failed to install in %1$s: %2$s</string>
+    <string name="ed_hooks_failed_summary">Could not install hooks in %1$s.</string>
+    <string name="ed_last_start">Last reported start: %1$s (PID %2$d).</string>
     <string name="ed_hook_line">%1$s: %2$s</string>
     <string name="ed_force_stop">Force-stop app (root)</string>
     <string name="ed_verified">Enforcement verified: %1$s</string>
+    <string name="ed_verified_emulator">Android 14 (API 34) x86_64 emulator, Vector 2.2 (Xposed API 102), test app</string>
+    <string name="ed_verified_device">Android 16 (API 36), Nothing A001, Vector, test apps</string>
     <string name="ed_unverified">Implemented; enforcement not yet verified on a device.</string>
     <string name="ed_not_implemented">Not implemented in this build. These controls have no effect.</string>
     <string name="ed_no_hooks">Hooks: no report from this app yet.</string>
     <string name="ed_hooks_ok">Hooks installed at %1$s: %2$s</string>
     <string name="ed_hooks_failed">Hooks failed to install: %1$s</string>
+    <string name="ed_hook_failed_feature">Could not enable %1$s.</string>
     <string name="ed_interception">Interception points &amp; limitations</string>
     <string name="ed_loc_default">Use the location default from Settings (Allow unless changed).</string>
     <string name="ed_loc_allow">Do not modify location results.</string>
@@ -303,7 +349,7 @@
     <string name="ed_vpn_restrict">Report an ordinary network, hide the clients chosen below, and block their local ports. Routing is unchanged.</string>
     <string name="ed_net_default">Use the network default from Settings (Allow unless changed).</string>
     <string name="ed_net_allow">Do not modify Wi-Fi details.</string>
-    <string name="ed_net_restrict">Hide the Wi-Fi name, router address, nearby networks and local IP, as Android does for apps without location permission.</string>
+    <string name="ed_net_restrict">Hide the Wi-Fi name, router address, nearby networks and the local IP the Wi-Fi APIs return, as Android does for apps without location permission. The addresses of the network itself (LinkProperties) stay visible.</string>
     <string name="ed_net_simulate">Report a stable made-up router name and address for this app; nearby-network scans are empty.</string>
     <string name="ed_contacts_default">Use the contacts default from Settings (Allow unless changed).</string>
     <string name="ed_contacts_allow">Do not modify contacts, call log or calendar reads.</string>
@@ -316,22 +362,22 @@
     <string name="ed_sens_allow">Allow (audit only)</string>
     <string name="ed_sens_allow_desc">Sensor data is untouched; sensor registrations are recorded in the audit log.</string>
     <string name="ed_sens_restrict">The selected sensor groups look absent: hidden from sensor lists and registration fails.</string>
-    <string name="ed_lat_err">Latitude is not a number.</string>
-    <string name="ed_lon_err">Longitude is not a number.</string>
-    <string name="ed_acc_err">Accuracy is not a number.</string>
-    <string name="ed_alt_err">Altitude is not a number.</string>
+    <string name="ed_lat_err">Enter a number for latitude.</string>
+    <string name="ed_lon_err">Enter a number for longitude.</string>
+    <string name="ed_acc_err">Enter a number for accuracy.</string>
+    <string name="ed_alt_err">Enter a number for altitude.</string>
     <string name="ed_location_saved">Simulated location: %1$s, %2$s</string>
     <string name="ed_latitude">Latitude</string>
     <string name="ed_longitude">Longitude</string>
-    <string name="ed_accuracy">Accuracy m (opt.)</string>
-    <string name="ed_altitude">Altitude m (opt.)</string>
+    <string name="ed_accuracy">Accuracy (m, optional)</string>
+    <string name="ed_altitude">Altitude (m, optional)</string>
     <string name="ed_save_location">Save location</string>
     <string name="ed_device_identifiers">Device identifiers</string>
     <string name="ed_android_id">Android ID</string>
-    <string name="ed_no_seed_short">(no identity seed yet)</string>
-    <string name="ed_app_will_read">App will read</string>
-    <string name="ed_rotate">Rotate identity (new stable value)</string>
-    <string name="ed_sim_note">Covers the advertising ID too: the app reads a zero id with limit tracking on. The DRM device id changes as well, so licences already downloaded by the app may need to be refreshed.</string>
+    <string name="ed_no_seed_short">(no simulated identity yet)</string>
+    <string name="ed_app_will_read">The app will see</string>
+    <string name="ed_rotate">Generate a new identity</string>
+    <string name="ed_sim_note">The app sees a zeroed advertising ID with tracking limited. Its DRM device ID also changes, so it may need to refresh previously downloaded licenses.</string>
     <string name="ed_device_model">Device model &amp; manufacturer</string>
     <string name="ed_unknown_profile">Unknown profile</string>
     <string name="ed_device_profile">Device profile</string>
@@ -354,4 +400,120 @@
     <string name="tpl_audit">Audit only</string>
     <string name="tpl_isolated">Isolated profile</string>
     <string name="tpl_novpn">Hide VPN</string>
+
+    <string name="ed_loc_denial">Also revoke Android location permissions</string>
+    <string name="ed_loc_denial_desc">Android revokes location access. Turning this off does not grant access again.</string>
+    <string name="ed_loc_denial_none">No permission changes recorded for this app.</string>
+    <string name="ed_loc_denial_applied">Android location permissions revoked.</string>
+    <string name="ed_loc_denial_pending">Waiting to confirm the permission change.</string>
+    <string name="ed_loc_denial_partial">One Android location permission is still granted.</string>
+    <string name="ed_loc_denial_unknown">Could not verify the change. Check the app’s location permissions in Android settings.</string>
+    <string name="ed_location_permission_problem">Could not change location permissions. Check them in Android settings.</string>
+    <string name="ed_loc_denial_conflict">The app or its permissions changed since revocation. AppGuard won’t restore the permissions automatically. Check Android settings.</string>
+    <string name="ed_loc_denial_drift">Location access was granted again outside AppGuard (%1$s). The saved record no longer matches Android settings.</string>
+    <string name="ed_loc_denial_restored">Permissions restored.</string>
+    <string name="ed_loc_denial_restore">Restore permissions</string>
+    <string name="ed_loc_denial_apply">Revoke permissions</string>
+    <string name="ed_loc_denial_restore_yes">Restore permissions</string>
+    <string name="ed_loc_denial_apply_title">Revoke Android location permissions?</string>
+    <string name="ed_loc_denial_apply_body">%1$s, user %2$d. AppGuard will revoke ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION. Location requests, including those through Google Play services, will fail instead of returning a location. Android may stop the app, and the app may ask for access again. AppGuard records what it revokes and can restore it while the app remains unchanged.</string>
+    <string name="ed_loc_denial_restore_title">Restore location permissions?</string>
+    <string name="ed_loc_denial_restore_body">AppGuard restores only permissions it revoked, and only if the app hasn’t been updated or reinstalled. It leaves any permissions changed in Android in the meantime as they are.</string>
+    <string-array name="interception_points">
+        <item>AdvertisingIdClient.getAdvertisingIdInfo: zero ID, tracking limited</item>
+        <item>MediaDrm.getPropertyByteArray(\"deviceUniqueId\"): stable per-app ID</item>
+        <item>One build record per profile: Build.MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT, BOARD, HARDWARE, ID, DISPLAY, TAGS, TYPE, HOST, USER, SOC_MODEL and Build.VERSION.INCREMENTAL. FINGERPRINT is composed from the same values.</item>
+        <item>Settings.Global fields adb_enabled, development_settings_enabled and mock_location read as off</item>
+        <item>LocationManager.requestLocationUpdates with a LocationListener or PendingIntent</item>
+        <item>LocationManager.requestSingleUpdate (intercepted but not tested by the test app)</item>
+        <item>ClipboardManager.getPrimaryClip / getPrimaryClipDescription / getText (read only)</item>
+        <item>SensorManager.getSensorList / getDefaultSensor (restricted types are hidden)</item>
+        <item>SensorManager.registerListener / requestTriggerSensor (returns false for restricted types)</item>
+        <item>WifiInfo.getSSID / getBSSID / getMacAddress / getIpAddress (including WifiManager.getConnectionInfo and NetworkCapabilities.getTransportInfo)</item>
+        <item>WifiManager.getScanResults (nearby networks)</item>
+        <item>NetworkInterface.getHardwareAddress (intercepted; the test emulator exposes no interfaces to apps)</item>
+        <item>ConnectivityManager copies of network capabilities</item>
+        <item>PackageManager queries for selected clients</item>
+        <item>LinkProperties.getDnsServers (private DNS servers)</item>
+        <item>Firewall rules for selected loopback ports (requires root)</item>
+        <item>All overloads of ContentResolver.query and ContentProviderClient.query for contacts, call log and calendar providers</item>
+        <item>TelephonyManager: SIM and network operator, operator name and country, phone number, GID1, carrier ID</item>
+        <item>ServiceState.getOperatorNumeric / getOperatorAlphaLong / getOperatorAlphaShort (including getServiceState and TelephonyCallback/PhoneStateListener events)</item>
+        <item>CellIdentityLte/Gsm/Wcdma/Nr/Tdscdma: getMcc, getMnc, getMccString, getMncString and operator name (including getAllCellInfo and NetworkRegistrationInfo)</item>
+        <item>Default uncaught-exception handler of the app process (chained, never replaced)</item>
+    </string-array>
+    <string-array name="limit_android_id">
+        <item>Reads that bypass the public helper (ContentResolver.query/call on the settings provider, Settings.Secure.getStringForUser or native code) see the real value.</item>
+        <item>Android 8+ already scopes ANDROID_ID per signing key and user; this replaces that already-scoped value.</item>
+        <item>Simulation returns the documented advertising opt-out. Other Play services features (App Set ID, measurement) are unchanged.</item>
+        <item>The DRM ID is synthetic but stable, so license-bound playback keeps its identity until the identity is updated.</item>
+    </string-array>
+    <string-array name="limit_device_info">
+        <item>System properties (getprop, native __system_property_get), other Build.VERSION fields (RELEASE, SDK_INT, security patch) and native and GPU strings still report the real device.</item>
+        <item>Fields are checked after writing. A partial write is rolled back and reported as a failure.</item>
+        <item>Changes take effect when the app process starts. Restart the app after editing.</item>
+        <item>WebView user agents and server-side fingerprinting are unaffected.</item>
+    </string-array>
+    <string-array name="limit_location">
+        <item>Google Play services FusedLocationProviderClient is not intercepted; most apps use it.</item>
+        <item>GNSS status and measurements, NMEA, Wi-Fi and cell scans, and IP geolocation can still reveal the location.</item>
+        <item>Native code and other processes are unaffected. System emergency location services are never changed.</item>
+        <item>Simulated fixes are not marked as mock. Restrict returns no fixes rather than an error.</item>
+        <item>AppGuard can also revoke Android location permissions for this app. This is a separate, reversible action, not a hook: Android returns SecurityException and may stop the process, and Play services requests also fail. AppGuard records changes in advance and can restore permissions only while the app remains unchanged.</item>
+    </string-array>
+    <string-array name="limit_clipboard">
+        <item>Writes (setPrimaryClip/setText) are never affected.</item>
+        <item>Restrict answers in the app process, so the system never sends the clip or shows a paste notice.</item>
+        <item>Pasting through the keyboard or a text field’s context menu uses the system and IME, not ClipboardManager calls from the app. It still works.</item>
+        <item>Clipboard contents are never written to the audit log.</item>
+    </string-array>
+    <string-array name="limit_sensors">
+        <item>Allow logs listener registrations but never changes sensor data.</item>
+        <item>Calls to the legacy SensorListener API (bitmask overloads, deprecated since API 3) are logged but not filtered.</item>
+        <item>Native ASensorManager (NDK), WebView and JavaScript device-motion events, and other processes are unaffected.</item>
+        <item>Registration is refused even for sensor objects obtained before the policy changed.</item>
+    </string-array>
+    <string-array name="limit_network">
+        <item>Restrict reports what Android shows apps without location permission: “&lt;unknown ssid&gt;”, BSSID 02:00:00:00:00:00 and no scan results.</item>
+        <item>Simulate derives a stable network name and BSSID from the identity seed. Nearby-network scans are empty; the IP address is unchanged.</item>
+        <item>Connectivity itself is unchanged. The public IP address, DNS and server-side checks are unaffected.</item>
+        <item>Native code (ioctl/netlink) and WifiManager callbacks that deliver ScanResult objects directly are not filtered.</item>
+    </string-array>
+    <string-array name="limit_vpn">
+        <item>Restrict reports an ordinary network: no VPN transport, NOT_VPN present and no VpnTransportInfo. Selected clients are hidden from package queries, and DNS servers with private addresses are replaced with public ones. Conventional tun-number interfaces are hidden, and the app’s TCP and UDP connections to confirmed local ports of the selected clients are blocked.</item>
+        <item>Routing, VPN state, direct interface lookups, DNS, other SDK and native signals, and server-side observations are unchanged. Port blocking requires root and applies only to new connections.</item>
+    </string-array>
+    <string-array name="limit_isolation">
+        <item>Restrict keeps system packages and the app itself visible. Other packages are hidden from package queries. Intents, the system chooser, the file picker and file access still work, so apps can still share and save files.</item>
+        <item>An app that looks for another package by name, such as a bank looking for its service or a game looking for a companion app, finds nothing. Native code, other processes and the system package lists are unchanged.</item>
+    </string-array>
+    <string-array name="limit_contacts">
+        <item>Restricted queries return an empty cursor with the requested columns, as if there were no entries. Permissions are not revoked.</item>
+        <item>Writes (insert/update/delete) and the system contact picker are unaffected.</item>
+        <item>A restricted query with an explicit projection never reaches the provider. A denied permission or provider error therefore gives an empty result as well.</item>
+        <item>ContentProviderClient queries are intercepted, but only the ContentResolver path was verified on a device.</item>
+        <item>Data the app previously copied or receives from a server is unaffected.</item>
+    </string-array>
+    <string-array name="limit_telephony">
+        <item>Restrict makes it look as if there is no SIM: no carrier, country, phone number, subscriptions or MCC/MNC in ServiceState or the serving cell. SIM state, calls and mobile data are unchanged.</item>
+        <item>Simulate reports the chosen carrier’s MCC/MNC, name and country on all supported paths, including ServiceState and the serving cell. The phone number stays hidden.</item>
+        <item>Subscription lists (SubscriptionManager) are empty in both modes because each record carries the real carrier and phone number.</item>
+        <item>IMEI, IMSI and SIM serial have been unavailable to ordinary apps since Android 10; these reads are not intercepted.</item>
+        <item>Country can still be inferred from locale, time zone, IP address or location.</item>
+        <item>TAC, CI/ECI, PCI, EARFCN and radio technology still describe the real network.</item>
+    </string-array>
+    <string-array name="limit_crash_guard">
+        <item>After three consecutive crashes within 60 seconds of startup, the app’s policy is suspended until it is saved again.</item>
+        <item>Native crashes and ANRs are not counted.</item>
+        <item>A small counter file is stored in the app’s own no_backup directory.</item>
+    </string-array>
+    <string name="ed_contacts_denial">Revoke contacts permission</string>
+    <string name="ed_contacts_denial_desc">Android denies access to contacts. Turning this off does not grant access again.</string>
+    <string name="ed_media_denial">Revoke media permissions</string>
+    <string name="ed_media_denial_desc">Revokes Android permissions for photos, videos and audio. Files you explicitly share may still be accessible.</string>
+    <string name="ed_system_denial_problem">Could not confirm all selected Android restrictions. Check root access and the app’s permissions in Android Settings.</string>
+    <string name="home_root_hint">Root access is required to share policies with protected apps and revoke Android permissions. Allow AppGuard in your root manager, then check access.</string>
+    <string name="home_root_check">Check root access</string>
+    <string name="home_root_ok">Root access confirmed.</string>
+    <string name="home_root_missing">Root access unavailable. Check your root manager.</string>
 </resources>

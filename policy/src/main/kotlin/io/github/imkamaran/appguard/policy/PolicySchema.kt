@@ -63,6 +63,21 @@ object PolicySchema {
 
     fun policyKey(packageName: String): String = POLICY_KEY_PREFIX + packageName
 
+    /**
+     * Name of the preference file that carries one package's record. Each scoped process opens only
+     * its own file, so a bulk read of the old shared file no longer hands out every policy; the
+     * companion additionally makes each file readable by that application's UID alone.
+     */
+    fun appPrefsName(packageName: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(packageName.toByteArray(Charsets.UTF_8))
+        val hex = digest.take(12).joinToString("") { "%02x".format(it) }
+        return "p_$hex"
+    }
+
+    private val APP_PREFS_NAME = Regex("p_[a-f0-9]{24}")
+
+    fun isAppPrefsName(name: String): Boolean = APP_PREFS_NAME.matches(name)
+
     fun isValidPackageName(name: String): Boolean = name.length <= 255 && PACKAGE_NAME.matches(name)
 
     fun isSupportedSchema(stored: Int): Boolean = stored in 1..SCHEMA_VERSION
@@ -99,6 +114,33 @@ object PolicySchema {
         } catch (_: IllegalArgumentException) {
             null
         }
+    }
+
+    /**
+     * Treats [config] as an adopted revision: the same rules the backup reader applies, so a
+     * restored file cannot introduce a protected package, a mismatched key, an invalid name or an
+     * unsupported schema. Throws when the revision cannot be adopted at all.
+     */
+    fun adopt(config: ConfigState): ConfigState {
+        require(isSupportedSchema(config.schema)) { "Unsupported policy schema ${config.schema}" }
+        val policies = LinkedHashMap<String, AppPolicy>()
+        for ((key, policy) in config.policies) {
+            if (key != policy.packageName) continue
+            if (!isValidPackageName(key)) continue
+            if (ProtectedPackages.isProtected(key)) continue
+            policies[key] = policy
+        }
+        val templates = config.templates
+            .filter { !it.builtIn }
+            .distinctBy { it.id }
+            .take(Templates.MAX_USER_TEMPLATES)
+            .map { Templates.sanitize(it) }
+        return config.copy(
+            schema = SCHEMA_VERSION,
+            global = sanitize(config.global),
+            policies = policies,
+            templates = templates,
+        )
     }
 
     fun sanitize(settings: GlobalSettings): GlobalSettings = settings.copy(

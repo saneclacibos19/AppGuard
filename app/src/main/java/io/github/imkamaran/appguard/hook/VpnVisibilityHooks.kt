@@ -140,21 +140,10 @@ internal object VpnVisibilityHooks {
                         param.result = copy
                     }
                 })
-            XposedBridge.hookMethod(
-                android.net.ConnectivityManager.NetworkCallback::class.java.getDeclaredMethod(
-                    "onCapabilitiesChanged", android.net.Network::class.java, NetworkCapabilities::class.java,
-                ),
-                object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
-                    override val hasAfter = true
-                    override fun accepts(param: MethodHookParam) = false
-
-                    override fun after(param: MethodHookParam, policy: EffectivePolicy) {
-                        if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
-                        val caps = param.args[1] as? NetworkCapabilities ?: return
-                        if (!isVpnNetwork(caps)) return
-                        sanitized(caps)?.let { param.args[1] = it }
-                    }
-                })
+            // A NetworkCallback receives the real object while this app's own method runs; an after
+            // hook can only replace the argument of a call that has already been delivered, so it
+            // changed nothing except the log. Reads through getNetworkCapabilities after that are
+            // covered by the hook above.
         }
         val dns = runCatching {
             XposedBridge.hookMethod(android.net.LinkProperties::class.java.getDeclaredMethod("getDnsServers"),
@@ -164,6 +153,12 @@ internal object VpnVisibilityHooks {
 
                     override fun after(param: MethodHookParam, policy: EffectivePolicy) {
                         if (policy.vpnVisibility != Mode.RESTRICT || param.hasThrowable()) return
+                        // Only the VPN's own link: a home router hands out a private resolver on
+                        // Wi-Fi, and rewriting that answer would break a network the policy never
+                        // promised to touch.
+                        val link = param.thisObject as? android.net.LinkProperties ?: return
+                        val name = link.interfaceName ?: return
+                        if (!VPN_INTERFACE.matches(name)) return
                         @Suppress("UNCHECKED_CAST")
                         val servers = param.result as? List<java.net.InetAddress> ?: return
                         if (servers.none(::isPrivateAddress)) return

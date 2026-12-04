@@ -36,7 +36,16 @@ data class EffectivePolicy(
     val emptyProfile: Boolean = false,
     /** Raw identity seed when it is valid; source of the synthetic DRM id. */
     val identitySeed: String? = null,
-)
+    val subscriptionCarriers: Map<Int, SubscriptionCarrier> = emptyMap(),
+) {
+    // With overrides, an unattributed object must not be assigned another SIM's identity.
+    fun carrierForSubscription(id: Int?): CarrierProfile? = when {
+        subscriptionCarriers.isEmpty() -> carrier
+        id == null || id !in 0 until Int.MAX_VALUE -> null
+        id in subscriptionCarriers -> subscriptionCarriers[id]?.profile()
+        else -> carrier
+    }
+}
 
 data class Resolution(
     val effective: EffectivePolicy,
@@ -88,9 +97,9 @@ object PolicyResolver {
         var deviceInfo = pick(ids.deviceInfo, d.identifiers, IdentifierPolicy.SUPPORTED_MODES, "Device info", issues)
         var profile: DeviceProfile? = null
         if (deviceInfo == Mode.SIMULATE) {
-            profile = DeviceProfiles.byId(ids.deviceProfile)?.takeIf { it.isWellFormed() }
+            profile = ids.resolvedDeviceProfile()
             if (profile == null) {
-                issues += "Device info simulation disabled: unknown profile '${ids.deviceProfile}'."
+                issues += "Device info simulation disabled: unknown or malformed profile."
                 deviceInfo = Mode.ALLOW
             }
         }
@@ -159,6 +168,7 @@ object PolicyResolver {
                 restrictedContactAuthorities = contactAuthorities,
                 telephony = telephony,
                 carrier = carrier,
+                subscriptionCarriers = policy.telephony.subscriptionCarriers,
                 auditLevel = auditLevel,
                 redact = global.redactSensitive,
                 revision = policy.updatedAt,

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carrier_import_note">Import carrier settings from active SIM and eSIM subscriptions only. Phone numbers are not read. A saved override is tied to this Android subscription; import again after changing SIMs.</string>
+    <string name="carrier_import_active">Load active SIM and eSIM</string>
+    <string name="carrier_import_unavailable">Could not read active SIMs. Check the Phone permission for AppGuard.</string>
+    <string name="carrier_import_empty">No active SIM or eSIM found.</string>
+    <string name="carrier_subscription_id">Saved subscription %1$d</string>
+    <string name="carrier_subscription_esim">eSIM · slot %1$d</string>
+    <string name="carrier_subscription_sim">SIM · slot %1$d</string>
+    <string name="carrier_import_edit">Import and edit carrier</string>
+    <string name="carrier_edit">Edit carrier</string>
+    <string name="carrier_remove">Remove override</string>
+    <string name="carrier_name">Carrier name</string>
+    <string name="carrier_network_code">Network code (MCC + MNC)</string>
+    <string name="carrier_country_code">Country code (ISO)</string>
+    <string name="carrier_invalid">Enter a carrier name, a 5- or 6-digit network code, and a two-letter country code.</string>
+    <string name="carrier_save">Save carrier</string>
+</resources>

@@ -79,7 +79,7 @@ internal class RemotePolicySource private constructor(
 
         /** @return null when the preference file is not readable from this process */
         fun open(packageName: String): RemotePolicySource? {
-            val prefs = XSharedPreferences(BuildConfig.APPLICATION_ID, PolicySchema.PREFS_NAME)
+            val prefs = XSharedPreferences(BuildConfig.APPLICATION_ID, PolicySchema.appPrefsName(packageName))
             if (!prefs.file.canRead()) {
                 HookLog.w("cannot read ${prefs.file} in $packageName; open AppGuard once so it publishes its configuration")
                 return null

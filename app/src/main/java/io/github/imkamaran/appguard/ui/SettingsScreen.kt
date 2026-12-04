@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.ModuleStatus
@@ -86,7 +91,6 @@ fun SettingsScreen(modifier: Modifier) {
     var confirmDisableAll by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf<ConfigState?>(null) }
     var restoreNotes by remember { mutableStateOf(emptyList<String>()) }
-
     val stamp = remember { SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -262,7 +266,11 @@ fun SettingsScreen(modifier: Modifier) {
                 SectionCard(stringResource(R.string.set_diagnostics), icon = Icons.Filled.Info) {
                     KeyValue(stringResource(R.string.set_hook_runtime), if (ModuleStatus.isActive) stringResource(R.string.set_hook_active, ModuleStatus.hookApiVersion) else stringResource(R.string.set_hook_inactive))
                     KeyValue(stringResource(R.string.set_shared_config), stringResource(if (publish.remoteAvailable) R.string.set_available else R.string.set_unavailable))
-                    publish.error?.let { KeyValue(stringResource(R.string.set_problem), it) }
+                    KeyValue(
+                        stringResource(R.string.set_policy_channel),
+                        stringResource(if (publish.perAppFiles) R.string.set_policy_channel_per_app else R.string.set_unavailable),
+                    )
+                    if (publish.error != null) StatusLine(stringResource(R.string.set_policy_publish_problem), Tone.WARN)
                     KeyValue(stringResource(R.string.set_schema), "v${PolicySchema.SCHEMA_VERSION}")
                     KeyValue(stringResource(R.string.set_android), "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
                     KeyValue(stringResource(R.string.set_device), "${Build.MANUFACTURER} ${Build.MODEL}")
@@ -310,14 +318,24 @@ fun SettingsScreen(modifier: Modifier) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    app.policies.importConfig(restoredConfig)
+                    val adopted = app.policies.importConfig(restoredConfig)
                     confirmRestore = null
-                    scope.launch { snackbar.showSnackbar(context.getString(R.string.set_restored)) }
+                    scope.launch {
+                        // Only a revision that was saved and published may be called restored.
+                        snackbar.showSnackbar(
+                            adopted.fold(
+                                onSuccess = { context.getString(R.string.set_restored) },
+                                onFailure = { context.getString(R.string.set_restore_failed, it.message ?: "") },
+                            ),
+                        )
+                    }
                 }) { Text(stringResource(R.string.set_restore)) }
             },
             dismissButton = { TextButton(onClick = { confirmRestore = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
+
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -333,7 +351,7 @@ private fun DefaultRow(label: String, value: Mode, enabled: Boolean, onChange: (
                     onClick = { onChange(m) },
                     enabled = enabled,
                     shape = SegmentedButtonDefaults.itemShape(i, choices.size),
-                ) { Text(if (m == Mode.ALLOW) "Allow" else "Restrict") }
+                ) { Text(m.label()) }
             }
         }
     }

@@ -77,6 +77,15 @@ internal object VpnClientHidingHooks {
             )
             XposedBridge.hookAllMethods(
                 impl,
+                "queryBroadcastReceivers",
+                filterList(rt, "queryBroadcastReceivers") {
+                    val ri = it as? ResolveInfo
+                    (ri?.activityInfo?.packageName ?: ri?.serviceInfo?.packageName) to
+                        (ri?.activityInfo?.applicationInfo?.flags ?: 0)
+                },
+            )
+            XposedBridge.hookAllMethods(
+                impl,
                 "queryIntentActivities",
                 filterList(rt, "queryIntentActivities") {
                     val ri = it as? ResolveInfo

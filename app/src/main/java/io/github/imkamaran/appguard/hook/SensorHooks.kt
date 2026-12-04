@@ -29,7 +29,10 @@ internal object SensorHooks {
     fun install(rt: HookRuntime): String {
         val sm = SensorManager::class.java
         val counts = linkedMapOf(
-            "getSensorList" to hookAllDeclared(sm, "getSensorList", SensorList(rt)),
+            "getSensorList" to hookAllDeclared(sm, "getSensorList", SensorList(rt, "SensorManager.getSensorList")),
+            // Dynamic sensors (a plug-in or wake-up sensor registered at runtime) come through their
+            // own list; filtering only getSensorList left them visible.
+            "getDynamicSensorList" to hookAllDeclared(sm, "getDynamicSensorList", SensorList(rt, "SensorManager.getDynamicSensorList")),
             "getDefaultSensor" to hookAllDeclared(sm, "getDefaultSensor", DefaultSensor(rt)),
             "registerListener" to hookAllDeclared(sm, "registerListener", Register(rt, "SensorManager.registerListener")),
             "requestTriggerSensor" to hookAllDeclared(sm, "requestTriggerSensor", Register(rt, "SensorManager.requestTriggerSensor")),
@@ -38,14 +41,14 @@ internal object SensorHooks {
         return "overloads hooked: " + counts.entries.joinToString { "${it.key}=${it.value}" }
     }
 
-    private class SensorList(rt: HookRuntime) : GuardedHook(rt, Feature.SENSORS, depth) {
+    private class SensorList(rt: HookRuntime, private val api: String) : GuardedHook(rt, Feature.SENSORS, depth) {
         override fun after(param: MethodHookParam, policy: EffectivePolicy) {
             if (policy.sensors != Mode.RESTRICT || param.hasThrowable()) return
             val list = param.result as? List<*> ?: return
             val kept = list.filter { (it as? Sensor)?.type !in policy.restrictedSensorTypes }
             if (kept.size == list.size) return
             param.result = java.util.Collections.unmodifiableList(kept)
-            runtime.record(policy, Category.SENSORS, "SensorManager.getSensorList", Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED, "hid ${list.size - kept.size} sensors")
+            runtime.record(policy, Category.SENSORS, api, Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED, "hid ${list.size - kept.size} sensors")
         }
     }
 

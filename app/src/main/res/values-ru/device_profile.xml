@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_profile_this_phone">Этот телефон</string>
+    <string name="device_profile_base">Исходный шаблон</string>
+    <string name="device_profile_edit">Настроить профиль</string>
+    <string name="device_profile_reset">Вернуть значения шаблона</string>
+    <string name="device_profile_apply">Применить профиль</string>
+    <string name="device_profile_cancel">Отмена</string>
+    <string name="device_profile_custom">Пользовательский профиль</string>
+    <string name="device_profile_invalid">Сохранённый профиль недействителен. Настройте его заново или восстановите шаблон.</string>
+    <string name="device_profile_text_rule">Используйте 1–64 печатных символа ASCII без пробелов по краям.</string>
+    <string name="device_profile_token_rule">Используйте 1–64 символа: латинские буквы, цифры, точки, подчёркивания, запятые или дефисы.</string>
+    <string name="device_profile_soc_rule">Оставьте поле пустым или введите до 32 печатных символов ASCII без пробелов по краям.</string>
+    <string name="device_profile_note">Сохраните политику, затем перезапустите целевое приложение. Версия Android, уровень API и обновление безопасности не меняются.</string>
+    <string name="device_profile_fingerprint">Отпечаток сборки</string>
+    <string name="device_profile_manufacturer">Производитель</string>
+    <string name="device_profile_brand">Бренд</string>
+    <string name="device_profile_model">Модель</string>
+    <string name="device_profile_device">Кодовое имя устройства</string>
+    <string name="device_profile_product">Продукт</string>
+    <string name="device_profile_board">Плата</string>
+    <string name="device_profile_hardware">Оборудование</string>
+    <string name="device_profile_build_id">Идентификатор сборки</string>
+    <string name="device_profile_build_incremental">Инкрементальная версия сборки</string>
+    <string name="device_profile_build_type">Тип сборки</string>
+    <string name="device_profile_build_tags">Теги сборки</string>
+    <string name="device_profile_build_host">Хост сборки</string>
+    <string name="device_profile_build_user">Пользователь сборки</string>
+    <string name="device_profile_build_socmodel">Модель SoC</string>
+</resources>

@@ -33,6 +33,9 @@ internal object IdentifierHooks {
     private const val DRM_API = "MediaDrm.getPropertyByteArray(deviceUniqueId)"
     private const val DEVICE_STATE_API = "Settings.Global device state"
 
+    /** android.os.Build.VERSION as a class: the VERSION static field would shadow a Kotlin reference. */
+    private val VERSION_CLASS: Class<*> = Class.forName("android.os.Build\$VERSION")
+
     /** What an app sees for a user who opted out of ad personalisation. */
     private const val ZERO_AD_ID = "00000000-0000-0000-0000-000000000000"
 
@@ -61,6 +64,9 @@ internal object IdentifierHooks {
     fun applyDeviceInfo(rt: HookRuntime, policy: EffectivePolicy): String {
         if (policy.deviceInfo != Mode.SIMULATE) return "inactive (mode ${policy.deviceInfo}); takes effect on next app start"
         val profile = policy.deviceProfile ?: return "inactive (no profile)"
+        // One build record: the device fields, the build id/incremental/tags/type/host/user, and a
+        // fingerprint composed from the same values and the real release. SDK, RELEASE and
+        // SECURITY_PATCH stay untouched.
         val wanted = linkedMapOf(
             "MANUFACTURER" to profile.manufacturer,
             "BRAND" to profile.brand,
@@ -69,17 +75,58 @@ internal object IdentifierHooks {
             "PRODUCT" to profile.product,
             "BOARD" to profile.board,
             "HARDWARE" to profile.hardware,
-            "FINGERPRINT" to profile.fingerprint(Build.VERSION.RELEASE, Build.ID, Build.VERSION.INCREMENTAL),
-            "DISPLAY" to Build.ID,
+            "FINGERPRINT" to profile.fingerprint(Build.VERSION.RELEASE),
+            "DISPLAY" to profile.display,
+            "ID" to profile.build.id,
+            "TAGS" to profile.build.tags,
+            "TYPE" to profile.build.type,
+            "HOST" to profile.build.host,
+            "USER" to profile.build.user,
         )
-        for ((field, value) in wanted) XposedHelpers.setStaticObjectField(Build::class.java, field, value)
+        profile.build.socModel?.let { soc ->
+            if (runCatching { Build::class.java.getField("SOC_MODEL") }.isSuccess) wanted["SOC_MODEL"] = soc
+        }
+        // Build.VERSION.INCREMENTAL is a separate class with the same kind of static final field.
+        val versionWanted = linkedMapOf("INCREMENTAL" to profile.build.incremental)
+
+        val originals = wanted.keys.associateWith { field ->
+            runCatching { Build::class.java.getField(field).get(null) as? String }.getOrNull()
+        }
+        val versionOriginals = versionWanted.keys.associateWith { field ->
+            runCatching { VERSION_CLASS.getField(field).get(null) as? String }.getOrNull()
+        }
+        for ((field, value) in wanted) {
+            runCatching { XposedHelpers.setStaticObjectField(Build::class.java, field, value) }
+        }
+        for ((field, value) in versionWanted) {
+            runCatching { XposedHelpers.setStaticObjectField(VERSION_CLASS, field, value) }
+        }
 
         // Read back through reflection (not the compiled constant) to confirm what apps will see.
-        val mismatched = wanted.filter { (field, value) -> Build::class.java.getField(field).get(null) != value }.keys
-        val outcome = if (mismatched.isEmpty()) Outcome.SUCCEEDED else Outcome.FAILED
-        val detail = if (mismatched.isEmpty()) "profile ${profile.id}" else "profile ${profile.id}; not applied: ${mismatched.joinToString()}"
-        rt.record(policy, Category.IDENTIFIERS, BUILD_API, Mode.SIMULATE, AuditAction.SIMULATED, outcome, detail)
-        if (mismatched.isNotEmpty()) error("Build fields not writable: ${mismatched.joinToString()}")
+        val mismatched = wanted.filter { (field, value) ->
+            runCatching { Build::class.java.getField(field).get(null) }.getOrNull() != value
+        }.keys + versionWanted.filter { (field, value) ->
+            runCatching { VERSION_CLASS.getField(field).get(null) }.getOrNull() != value
+        }.keys
+
+        if (mismatched.isNotEmpty()) {
+            // A half-applied identity is worse than the real one: put back everything this call
+            // changed before reporting the failure, so the app restarts from a consistent state.
+            for ((field, original) in originals) {
+                if (field in mismatched) continue
+                runCatching { XposedHelpers.setStaticObjectField(Build::class.java, field, original) }
+            }
+            for ((field, original) in versionOriginals) {
+                if (field in mismatched) continue
+                runCatching { XposedHelpers.setStaticObjectField(VERSION_CLASS, field, original) }
+            }
+            rt.record(
+                policy, Category.IDENTIFIERS, BUILD_API, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.FAILED,
+                "profile ${profile.id}; not applied: ${mismatched.joinToString()}",
+            )
+            error("Build fields not writable: ${mismatched.joinToString()}")
+        }
+        rt.record(policy, Category.IDENTIFIERS, BUILD_API, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.SUCCEEDED, "profile ${profile.id}")
         return "applied profile ${profile.id}"
     }
 
@@ -92,12 +139,15 @@ internal object IdentifierHooks {
             ?: return "skipped: ads identifier library not bundled"
         val info = XposedHelpers.findClassIfExists("com.google.android.gms.ads.identifier.AdvertisingIdClient\$Info", rt.classLoader)
             ?: return "skipped: AdvertisingIdClient.Info not found"
-        // After the real call, so an app that catches Play services errors still gets them.
+        // After the real call, so an app that catches Play services errors still gets them: replacing
+        // the result of a throwing call would turn a network or service failure into a fake success,
+        // which is not what the app's own error handling expects. A null answer stays null too.
         XposedBridge.hookAllMethods(cls, "getAdvertisingIdInfo", object : GuardedHook(rt, Feature.ANDROID_ID) {
             override val hasAfter = true
 
             override fun after(param: MethodHookParam, policy: EffectivePolicy) {
                 if (policy.androidId != Mode.SIMULATE) return
+                if (param.hasThrowable() || param.result == null) return
                 param.result = XposedHelpers.newInstance(info, ZERO_AD_ID, true)
                 rt.record(policy, Category.IDENTIFIERS, AD_ID_API, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.SUCCEEDED, "zero id, limit tracking on")
             }

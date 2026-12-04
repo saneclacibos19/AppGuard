@@ -22,14 +22,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import java.io.File
 import java.util.concurrent.Executors
 
 data class PublishStatus(
-    /** True when LSPosed provides the cross-process preference file (module active). */
+    /** True when hooked processes can read a configuration at all. */
     val remoteAvailable: Boolean,
     val lastPublishedAt: Long = 0L,
+    /** Each package has its own file, readable by that app's UID only. */
+    val perAppFiles: Boolean = false,
     val error: String? = null,
 )
 
@@ -46,6 +49,7 @@ class PolicyRepository(context: Context) {
     private val appContext = context.applicationContext
     private val file = AtomicFile(File(appContext.filesDir, "config.json"))
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "AppGuard-config") }
+    private val channel = PolicyChannel(appContext)
 
     private val _state = MutableStateFlow(readCanonical())
     val state: StateFlow<ConfigState> = _state.asStateFlow()
@@ -126,7 +130,29 @@ class PolicyRepository(context: Context) {
     private fun stampStartupChange(old: AppPolicy?, next: AppPolicy, now: Long) =
         if (RestartAdvisor.startupFieldsDiffer(old, next)) next.copy(startupChangedAt = now) else next
 
-    fun importConfig(config: ConfigState) = mutate { s -> s.copy(policies = s.policies.mapValues { (_, p) -> sanitizeVpn(p) }) }
+    /**
+     * Adopts a validated backup. The revision is written to the canonical file first and published
+     * after that; if either step fails, the configuration that is still on disk stays in effect and
+     * the failure is returned instead of a green "restored".
+     */
+    fun importConfig(config: ConfigState): Result<Unit> {
+        val adopted = try {
+            PolicySchema.adopt(config)
+        } catch (e: Exception) {
+            return Result.failure(IllegalStateException(e.message ?: "The backup cannot be adopted"))
+        }
+        val previous = _state.value
+        try {
+            writeCanonicalOrThrow(adopted)
+        } catch (e: Exception) {
+            _state.value = previous
+            _publish.value = _publish.value.copy(error = "The restored configuration could not be saved: ${e.message}")
+            return Result.failure(e)
+        }
+        _state.value = adopted
+        publish(adopted)
+        return Result.success(Unit)
+    }
 
     fun cleanUninstalledPolicies(installed: Set<String>): Int {
         if (installed.isEmpty()) return 0
@@ -148,8 +174,16 @@ class PolicyRepository(context: Context) {
         _state.update(change)
         val snapshot = _state.value
         io.execute {
-            writeCanonical(snapshot)
-            publish(snapshot)
+            try {
+                writeCanonicalOrThrow(snapshot)
+                publish(snapshot)
+            } catch (e: java.io.IOException) {
+                // Do not publish what is not on disk: the previous revision stays in effect, and the
+                // screen must learn about it instead of showing an edit that was never saved.
+                Log.e(TAG, "failed to save the configuration; keeping the saved revision", e)
+                _state.value = readCanonical()
+                _publish.value = _publish.value.copy(error = "The change could not be saved; the saved revision is still in effect.")
+            }
         }
     }
 
@@ -158,6 +192,8 @@ class PolicyRepository(context: Context) {
         return try {
             val raw = file.readFully().toString(Charsets.UTF_8)
             val decoded = PolicySchema.json.decodeFromString(ConfigState.serializer(), raw)
+            // A file from a newer version must not be reinterpreted field by field.
+            if (!PolicySchema.isSupportedSchema(decoded.schema)) throw IllegalArgumentException("Unsupported policy schema ${decoded.schema}")
             // Drop records whose key and content disagree, or that name protected packages.
             decoded.copy(
                 global = PolicySchema.sanitize(decoded.global),
@@ -181,55 +217,34 @@ class PolicyRepository(context: Context) {
         return ConfigState()
     }
 
-    private fun writeCanonical(state: ConfigState) {
+    /** Throws when the revision is not on disk, so callers decide whether to publish or roll back. */
+    private fun writeCanonicalOrThrow(state: ConfigState) {
         val out = file.startWrite()
         try {
             out.write(PolicySchema.json.encodeToString(ConfigState.serializer(), state).toByteArray(Charsets.UTF_8))
             file.finishWrite(out)
         } catch (e: java.io.IOException) {
             file.failWrite(out)
-            Log.e(TAG, "failed to save config", e)
+            throw e
         }
     }
 
-    @SuppressLint("WorldReadableFiles")
-    private fun remotePrefs(): SharedPreferences? {
-        if (!ModuleStatus.isActive) return null
-        return try {
-            @Suppress("DEPRECATION")
-            appContext.getSharedPreferences(PolicySchema.PREFS_NAME, Context.MODE_WORLD_READABLE)
-        } catch (_: SecurityException) {
-            // Framework did not take over the preference file (module inactive or too old).
-            null
-        }
-    }
-
+    /**
+     * Hands each package its own file, readable by that app's UID only (see [PolicyChannel]).
+     * A failure to isolate is reported without writing a shared copy.
+     */
     private fun publish(state: ConfigState) {
-        val prefs = remotePrefs()
-        if (prefs == null) {
+        if (!ModuleStatus.isActive) {
             _publish.value = PublishStatus(remoteAvailable = false, error = "Module not active: hooked apps cannot read the configuration.")
             return
         }
-        val wanted = HashMap<String, Any>()
-        wanted[PolicySchema.KEY_SCHEMA] = PolicySchema.SCHEMA_VERSION
-        wanted[PolicySchema.KEY_GLOBAL] = PolicySchema.encodeGlobal(state.global)
-        for ((pkg, p) in state.policies) wanted[PolicySchema.policyKey(pkg)] = PolicySchema.encodePolicy(p)
-
-        val editor = prefs.edit()
-        for (key in prefs.all.keys) if (key !in wanted) editor.remove(key)
-        for ((k, v) in wanted) {
-            when (v) {
-                is Int -> editor.putInt(k, v)
-                is String -> editor.putString(k, v)
-            }
-        }
-        // commit(), not apply(): hooked processes poll the file, so it must be on disk now.
-        val ok = editor.commit()
-        _publish.value = if (ok) {
-            PublishStatus(remoteAvailable = true, lastPublishedAt = System.currentTimeMillis())
-        } else {
-            PublishStatus(remoteAvailable = true, error = "Writing the shared configuration failed.")
-        }
+        val status = runBlocking { channel.publish(state) }
+        _publish.value = PublishStatus(
+            remoteAvailable = status.perApp,
+            lastPublishedAt = if (status.perApp) System.currentTimeMillis() else _publish.value.lastPublishedAt,
+            perAppFiles = status.perApp,
+            error = status.error,
+        )
     }
 
     private companion object {

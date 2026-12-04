@@ -92,7 +92,8 @@ object RestartAdvisor {
         if (!old.enabled && new.enabled) return true
         val o = old.identifiers
         val n = new.identifiers
-        return o.deviceInfo != n.deviceInfo || (n.deviceInfo != Mode.ALLOW && o.deviceProfile != n.deviceProfile)
+        return o.deviceInfo != n.deviceInfo || (n.deviceInfo != Mode.ALLOW &&
+            (o.deviceProfile != n.deviceProfile || o.customDeviceProfile != n.customDeviceProfile))
     }
 
     /** [lastStartReportAt]: newest hook report from the app's process, or null if none. */

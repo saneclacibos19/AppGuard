@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carrier_import_note">Импортируются сведения об операторах только активных SIM и eSIM. Номера телефонов не считываются. Настройки привязаны к подписке Android: после замены SIM повторите импорт.</string>
+    <string name="carrier_import_active">Загрузить активные SIM и eSIM</string>
+    <string name="carrier_import_unavailable">Не удалось прочитать список активных SIM. Проверьте разрешение «Телефон» для AppGuard.</string>
+    <string name="carrier_import_empty">Активных SIM и eSIM нет.</string>
+    <string name="carrier_subscription_id">Сохранённая подписка %1$d</string>
+    <string name="carrier_subscription_esim">eSIM · слот %1$d</string>
+    <string name="carrier_subscription_sim">SIM · слот %1$d</string>
+    <string name="carrier_import_edit">Импортировать и настроить оператора</string>
+    <string name="carrier_edit">Настроить оператора</string>
+    <string name="carrier_remove">Убрать подмену для этой SIM</string>
+    <string name="carrier_name">Название оператора</string>
+    <string name="carrier_network_code">Код сети (MCC + MNC)</string>
+    <string name="carrier_country_code">Код страны (ISO)</string>
+    <string name="carrier_invalid">Укажите название оператора, код сети из 5 или 6 цифр и двухбуквенный код страны.</string>
+    <string name="carrier_save">Сохранить настройки оператора</string>
+</resources>

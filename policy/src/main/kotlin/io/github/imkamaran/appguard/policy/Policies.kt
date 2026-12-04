@@ -36,6 +36,11 @@ data class LocationPolicy(
     val accuracyMeters: Float? = null,
     /** Altitude in meters above WGS84; null means "no altitude" on the synthetic fix. */
     val altitudeMeters: Double? = null,
+    /**
+     * Also revoke the Android location permissions for this app. Only meaningful with
+     * [Mode.RESTRICT]. Turning it off does not grant anything back.
+     */
+    val systemDenial: Boolean = false,
 ) {
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT, Mode.SIMULATE)
@@ -63,7 +68,17 @@ data class IdentifierPolicy(
      * new, still stable identity; the companion app creates it when the policy is first saved.
      */
     val seed: String = "",
+    val customDeviceProfile: DeviceProfile? = null,
 ) {
+    fun resolvedDeviceProfile(): DeviceProfile? {
+        if (deviceProfile == DeviceProfiles.THIS_PHONE_ID) {
+            return customDeviceProfile?.takeIf { it.id == deviceProfile && it.isWellFormed() }
+        }
+        val template = DeviceProfiles.byId(deviceProfile) ?: return null
+        val custom = customDeviceProfile ?: return template
+        return custom.takeIf { it.id == template.id && it.isWellFormed() }
+    }
+
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.SIMULATE)
     }
@@ -147,6 +162,8 @@ data class ContactsPolicy(
     /** RESTRICT = queries to [restrictedSources] return an empty result. */
     val mode: Mode = Mode.DEFAULT,
     val restrictedSources: Set<String> = ContactSources.DEFAULT_RESTRICTED,
+    /** Revoke Android contacts permissions with [Mode.RESTRICT]. */
+    val systemDenial: Boolean = false,
 ) {
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT)
@@ -176,6 +193,8 @@ data class TelephonyPolicy(
     /** RESTRICT = look like no SIM is present; SIMULATE = report [carrierProfile]'s carrier and country. */
     val mode: Mode = Mode.DEFAULT,
     val carrierProfile: String = CarrierProfiles.DEFAULT_ID,
+    /** Local Android subscription IDs, not phone numbers, ICCIDs or eSIM profile IDs. */
+    val subscriptionCarriers: Map<Int, SubscriptionCarrier> = emptyMap(),
 ) {
     companion object {
         val SUPPORTED_MODES = listOf(Mode.DEFAULT, Mode.ALLOW, Mode.RESTRICT, Mode.SIMULATE)
@@ -234,6 +253,8 @@ data class AppPolicy(
     val startupChangedAt: Long = 0L,
     val vpnVisibility: VpnVisibilityPolicy = VpnVisibilityPolicy(),
     val isolation: IsolationPolicy = IsolationPolicy(),
+    /** Revoke Android media/storage runtime permissions while this policy is enabled. */
+    val mediaSystemDenial: Boolean = false,
 )
 
 @Serializable

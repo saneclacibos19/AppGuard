@@ -10,15 +10,13 @@ import io.github.imkamaran.appguard.policy.AuditCodec
 import io.github.imkamaran.appguard.policy.AuditEvent
 import io.github.imkamaran.appguard.service.NotificationHelper
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
 
 /**
  * Receives audit batches from hooked processes as an explicit broadcast.
  *
  * The sender is authenticated by the framework: [getSentFromUid] is the uid that actually sent the
  * broadcast, so an event is stored only if its package belongs to that uid and that package has an
- * enabled policy. A broadcast, unlike a ContentProvider call, needs no URI grant, so hooked apps
- * never learn that AppGuard is installed.
+ * enabled policy. This authenticates the UID, not the contents of events reported by that UID.
  *
  * The sender's uid and the configuration are checked before the payload is decoded, and the database
  * write runs on a worker thread, because `onReceive` runs on the app's main thread.
@@ -27,38 +25,52 @@ class AuditReceiver : BroadcastReceiver() {
 
     private class Budget(var windowStart: Long, var used: Int)
 
-    private val budgets = ConcurrentHashMap<Int, Budget>()
-
     override fun onReceive(context: Context, intent: Intent?) {
         val uid = sentFromUid
         val app = context.applicationContext as? AppGuardApp ?: return
         val config = app.policies.state.value
         if (uid < 0) return
         val ownPackages = context.packageManager.getPackagesForUid(uid)?.toSet().orEmpty()
-        if (ownPackages.isEmpty()) return
-        val events = AuditCodec.decodeBatch(intent?.getStringExtra(AuditClient.EXTRA_EVENTS))
-        val accepted = accept(events, ownPackages) { config.policies[it]?.enabled == true }
-        if (accepted.isEmpty() || !consumeBudget(uid, accepted.size)) {
-            Log.i(TAG, "dropped uid=$uid events=${events.size} own=$ownPackages")
+        if (ownPackages.none { config.policies[it]?.enabled == true }) return
+        val raw = intent?.getStringExtra(AuditClient.EXTRA_EVENTS) ?: return
+        if (raw.isEmpty() || raw.length > AuditCodec.MAX_PAYLOAD_CHARS || !consumeBudget(uid, 1)) {
+            dropped.incrementAndGet()
             return
         }
         val pending = goAsync()
-        worker.execute {
-            try {
-                app.audit.insert(accepted, config.global)
-                if (config.global.notifyRestricted) NotificationHelper.notifyRestricted(context, accepted)
-                Log.i(TAG, "stored uid=$uid accepted=${accepted.size} thread=${Thread.currentThread().name}")
-            } catch (t: Throwable) {
-                Log.w(TAG, "storing audit events from uid $uid failed", t)
-            } finally {
-                pending.finish()
+        val queued = try {
+            worker.execute {
+                try {
+                    val current = app.policies.state.value
+                    val accepted = accept(AuditCodec.decodeBatch(raw), ownPackages) {
+                        current.policies[it]?.enabled == true
+                    }
+                    if (accepted.isEmpty() || !consumeBudget(uid, accepted.size - 1)) {
+                        dropped.incrementAndGet()
+                        return@execute
+                    }
+                    app.audit.insert(accepted, current.global)
+                    if (current.global.notifyRestricted) NotificationHelper.notifyRestricted(context, accepted)
+                    Log.i(TAG, "stored uid=$uid accepted=${accepted.size}")
+                } catch (t: Throwable) {
+                    Log.w(TAG, "storing audit events from uid $uid failed", t)
+                } finally {
+                    pending.finish()
+                }
             }
+            true
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            false
+        }
+        if (!queued) {
+            dropped.incrementAndGet()
+            pending.finish()
         }
     }
 
     private fun consumeBudget(uid: Int, n: Int): Boolean {
         val now = android.os.SystemClock.elapsedRealtime()
-        val b = budgets.getOrPut(uid) { Budget(now, 0) }
+        val b = BUDGETS.getOrPut(uid) { Budget(now, 0) }
         synchronized(b) {
             if (now - b.windowStart > 60_000) {
                 b.windowStart = now
@@ -73,7 +85,21 @@ class AuditReceiver : BroadcastReceiver() {
     private companion object {
         const val TAG = "AppGuardAudit"
         const val MAX_EVENTS_PER_MINUTE = 600
-        val worker = Executors.newSingleThreadExecutor { Thread(it, "AppGuard-audit-store").apply { isDaemon = true } }
+
+        /** How many batches may wait for the store. Full queue = dropped batches, counted below. */
+        const val MAX_QUEUED_BATCHES = 8
+
+        /** Shared across receiver instances: the budget is per process, not per broadcast. */
+        val BUDGETS = ConcurrentHashMap<Int, Budget>()
+
+        val dropped = java.util.concurrent.atomic.AtomicInteger()
+
+        val worker = java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+            java.util.concurrent.ArrayBlockingQueue(MAX_QUEUED_BATCHES),
+            { r -> Thread(r, "AppGuard-audit-store").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+        )
     }
 }
 

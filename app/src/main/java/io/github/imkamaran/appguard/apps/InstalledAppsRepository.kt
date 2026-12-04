@@ -8,12 +8,12 @@ import android.graphics.Canvas
 import android.util.LruCache
 import io.github.imkamaran.appguard.BuildConfig
 import io.github.imkamaran.appguard.policy.PolicySchema
+import io.github.imkamaran.appguard.policy.RootCommand
 import io.github.imkamaran.appguard.policy.ProtectedPackages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 data class InstalledApp(
     val packageName: String,
@@ -76,16 +76,49 @@ class InstalledAppsRepository(context: Context) {
 
 /** Optional root helper: restarts a target app so start-up-time policies take effect. */
 object RootShell {
+    private val userId: Int = android.os.Process.myUid() / 100_000
+
     suspend fun forceStop(packageName: String): Result<Unit> = withContext(Dispatchers.IO) {
         if (!PolicySchema.isValidPackageName(packageName)) return@withContext Result.failure(IllegalArgumentException("invalid package"))
+        // An explicit user: without it the command acts on the caller's user, which is not
+        // necessarily the user this policy belongs to.
+        run("am force-stop --user $userId $packageName").map { }
+    }
+
+    /**
+     * Runs one shell command as root and returns its combined output. Output is capped and read on a
+     * separate thread, so a command that floods stdout cannot block the timeout; the child is killed
+     * on timeout or on too much output.
+     */
+    suspend fun run(command: String, timeoutSeconds: Long = 15): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val p = ProcessBuilder("su", "-c", "am force-stop $packageName").redirectErrorStream(true).start()
-            val out = BufferedReader(InputStreamReader(p.inputStream)).use { it.readText() }
-            if (!p.waitFor(15, TimeUnit.SECONDS)) {
-                p.destroy()
-                error("timed out waiting for root")
+            val process = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
+            val output = StringBuilder()
+            val reader = thread(isDaemon = true) {
+                runCatching {
+                    process.inputStream.bufferedReader().use { stream ->
+                        val buffer = CharArray(4096)
+                        while (output.length < MAX_OUTPUT_CHARS) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            output.append(buffer, 0, count)
+                        }
+                    }
+                }
             }
-            if (p.exitValue() != 0) error(out.ifBlank { "su exited with ${p.exitValue()}" })
+            try {
+                val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+                reader.join(1_000)
+                val stuck = finished && (reader.isAlive || output.length > RootCommand.MAX_OUTPUT_CHARS)
+                when (val outcome = RootCommand.decide(output.toString(), if (finished) process.exitValue() else -1, timedOut = !finished, readerStuck = stuck)) {
+                    is RootCommand.Outcome.Ok -> outcome.output
+                    is RootCommand.Outcome.Failed -> error(outcome.reason)
+                }
+            } finally {
+                if (process.isAlive) process.destroyForcibly()
+            }
         }
     }
+
+    private const val MAX_OUTPUT_CHARS = 262_144
 }

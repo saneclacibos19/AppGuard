@@ -2,7 +2,10 @@ package io.github.imkamaran.appguard.config
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.AtomicFile
 import io.github.imkamaran.appguard.policy.ConfigState
+import io.github.imkamaran.appguard.policy.FirewallOwnership
+import io.github.imkamaran.appguard.policy.PolicySchema
 import io.github.imkamaran.appguard.policy.Mode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,10 +15,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.io.IOException
 
 data class VpnBlockStatus(
     /** Loopback endpoints currently blocked across all policies. */
     val rules: Int = 0,
+    /** Chains found in the kernel that this installation does not own; they are never deleted. */
+    val unknownChains: List<String> = emptyList(),
     val error: String? = null,
 )
 
@@ -29,28 +38,61 @@ class VpnBlockCoordinator(context: Context, private val policies: PolicyReposito
     private var job: Job? = null
     private var lastApplied: Map<Int, Set<LoopbackEndpoint>>? = null
 
+    private val ownershipFile = AtomicFile(File(appContext.filesDir, OWNERSHIP_FILE))
+
     private val _status = MutableStateFlow(VpnBlockStatus())
     val status: StateFlow<VpnBlockStatus> = _status.asStateFlow()
 
+    private val reconcileLock = Mutex()
+
     fun start() {
         if (job != null) return
-        job = scope.launch {
-            policies.state.collect { config ->
-                val desired = try {
-                    desired(config)
-                } catch (e: Exception) {
-                    _status.value = VpnBlockStatus(error = e.message ?: "Could not read the configuration")
-                    return@collect
-                }
-                if (desired == lastApplied) return@collect
-                VpnLoopbackFirewall.reconcile(desired).fold(
-                    onSuccess = {
-                        lastApplied = desired
-                        _status.value = VpnBlockStatus(rules = desired.values.sumOf { it.size })
-                    },
-                    onFailure = { e -> _status.value = VpnBlockStatus(error = e.message ?: "Local port blocking failed") },
-                )
-            }
+        job = scope.launch { policies.state.collect { reconcile() } }
+    }
+
+    /** Package changes can change the UID without changing the configured policy. */
+    fun refreshNow() {
+        scope.launch { reconcile(force = true) }
+    }
+
+    private suspend fun reconcile(force: Boolean = false) = reconcileLock.withLock {
+        try {
+            val desired = desired(policies.state.value)
+            if (!force && desired == lastApplied) return@withLock
+            lastApplied = null
+            val owned = readOwnership()
+            val result = VpnLoopbackFirewall.reconcile(desired, owned).getOrThrow()
+            if (owned != result.ownership) writeOwnership(result.ownership)
+            _status.value = VpnBlockStatus(
+                rules = result.rules,
+                unknownChains = result.unknown.sorted(),
+            )
+            lastApplied = desired
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _status.value = VpnBlockStatus(error = e.message ?: "Local port blocking failed")
+        }
+    }
+
+    /** Only chains this installation wrote down are ever removed; see [FirewallOwnership]. */
+    private fun readOwnership(): FirewallOwnership = try {
+        if (!ownershipFile.baseFile.exists()) FirewallOwnership()
+        else PolicySchema.json.decodeFromString(FirewallOwnership.serializer(), ownershipFile.readFully().toString(Charsets.UTF_8))
+    } catch (e: Exception) {
+        // Keep the unreadable record instead of silently forgetting what this installation owned.
+        runCatching { ownershipFile.baseFile.copyTo(File(ownershipFile.baseFile.parentFile, "$OWNERSHIP_FILE.corrupt"), overwrite = true) }
+        throw IOException("The firewall ownership record could not be read", e)
+    }
+
+    private fun writeOwnership(ownership: FirewallOwnership) {
+        val out = ownershipFile.startWrite()
+        try {
+            out.write(PolicySchema.json.encodeToString(FirewallOwnership.serializer(), ownership).toByteArray(Charsets.UTF_8))
+            ownershipFile.finishWrite(out)
+        } catch (e: IOException) {
+            ownershipFile.failWrite(out)
+            throw IOException("The firewall ownership record could not be written", e)
         }
     }
 
@@ -78,5 +120,9 @@ class VpnBlockCoordinator(context: Context, private val policies: PolicyReposito
             }
         }
         return out
+    }
+
+    private companion object {
+        const val OWNERSHIP_FILE = "firewall-owned.json"
     }
 }

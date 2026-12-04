@@ -53,12 +53,41 @@ internal object TelephonyHooks {
         "getSimSpecificCarrierIdName" to Spec(null) { it.name },
     )
 
-    /** Subscription records carry carrier, number and country, so both modes report none. */
+    /**
+     * Subscription records carry carrier, number and country, so both modes report none. The list
+     * methods are not interchangeable — an app that asks for the complete, all, accessible or
+     * opportunistic list gets the same records as getActiveSubscriptionInfoList — and the number
+     * also has its own getter since Android 13, so every one of them is answered here.
+     */
     private val SUBSCRIPTIONS: Map<String, () -> Any?> = linkedMapOf(
         "getActiveSubscriptionInfoList" to { ArrayList<SubscriptionInfo>() },
         "getCompleteActiveSubscriptionInfoList" to { ArrayList<SubscriptionInfo>() },
+        "getAllSubscriptionInfoList" to { ArrayList<SubscriptionInfo>() },
+        "getAccessibleSubscriptionInfoList" to { ArrayList<SubscriptionInfo>() },
+        "getOpportunisticSubscriptions" to { ArrayList<SubscriptionInfo>() },
+        "getSubscriptionsInGroup" to { ArrayList<SubscriptionInfo>() },
         "getActiveSubscriptionInfo" to { null },
         "getActiveSubscriptionInfoForSimSlotIndex" to { null },
+        "getPhoneNumber" to { null },
+        "getActiveSubscriptionInfoCount" to { 0 },
+    )
+
+    /**
+     * A SubscriptionInfo is a parcelable value object the framework builds in the app process: an
+     * app that kept one from before the policy changed, or that receives one through another
+     * path, reads its carrier, number and country without calling SubscriptionManager again.
+     * Restrict blanks exactly those, Simulate reports the chosen carrier, and neither touches the
+     * slot or subscription ids, which say nothing about the person.
+     */
+    private val SUBSCRIPTION_INFO: Map<String, Spec> = linkedMapOf(
+        "getNumber" to Spec(null) { null },
+        "getCarrierName" to Spec(null) { it.name },
+        "getDisplayName" to Spec(null) { it.name },
+        "getCountryIso" to Spec(null) { it.countryIso },
+        "getMcc" to Spec(0) { it.mcc },
+        "getMnc" to Spec(0) { it.mnc },
+        "getMccString" to Spec(null) { it.mccString },
+        "getMncString" to Spec(null) { it.mncString },
     )
 
     /**
@@ -116,6 +145,11 @@ internal object TelephonyHooks {
                 Value(rt, "SubscriptionManager.$name", smDepth, Spec(empty()) { empty() }),
             )
         }
+        for ((name, spec) in SUBSCRIPTION_INFO) {
+            counts["SubscriptionInfo.$name"] = hookAllDeclared(
+                SubscriptionInfo::class.java, name, Value(rt, "SubscriptionInfo.$name", smDepth, spec),
+            )
+        }
         for ((name, spec) in SERVICE_STATE) {
             counts["ServiceState.$name"] = hookAllDeclared(
                 ServiceState::class.java, name, Value(rt, "ServiceState.$name", ssDepth, spec),
@@ -150,9 +184,14 @@ internal object TelephonyHooks {
                     runtime.record(policy, Category.TELEPHONY, api, Mode.RESTRICT, AuditAction.RESTRICTED, Outcome.SUCCEEDED, "reported no SIM")
                 }
                 Mode.SIMULATE -> {
-                    val carrier = policy.carrier ?: return
-                    param.result = fresh(spec.simulated(carrier))
-                    runtime.record(policy, Category.TELEPHONY, api, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.SUCCEEDED, "carrier ${carrier.id}")
+                    val subscriptionId = if (policy.subscriptionCarriers.isEmpty()) null else when (val receiver = param.thisObject) {
+                        is TelephonyManager -> if (param.args.isEmpty()) receiver.subscriptionId else null
+                        is SubscriptionInfo -> receiver.subscriptionId
+                        else -> null
+                    }
+                    val carrier = policy.carrierForSubscription(subscriptionId)
+                    param.result = fresh(if (carrier == null) spec.restricted else spec.simulated(carrier))
+                    runtime.record(policy, Category.TELEPHONY, api, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.SUCCEEDED, "carrier identity filtered")
                 }
                 else -> runtime.record(policy, Category.TELEPHONY, api, policy.telephony, AuditAction.OBSERVED, Outcome.SUCCEEDED, "passed through")
             }

@@ -65,13 +65,13 @@ sealed interface Screen {
     data class Policy(val packageName: String) : Screen
 }
 
-private data class Tab(val screen: Screen, val label: String, val icon: ImageVector)
+private data class Tab(val screen: Screen, val labelRes: Int, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Screen.Home, "Home", Icons.Filled.Home),
-    Tab(Screen.Apps, "Apps", Icons.AutoMirrored.Filled.List),
-    Tab(Screen.Audit, "Audit log", Icons.Filled.Notifications),
-    Tab(Screen.Settings, "Settings", Icons.Filled.Settings),
+    Tab(Screen.Home, R.string.tab_home, Icons.Filled.Home),
+    Tab(Screen.Apps, R.string.tab_apps, Icons.AutoMirrored.Filled.List),
+    Tab(Screen.Audit, R.string.tab_audit, Icons.Filled.Notifications),
+    Tab(Screen.Settings, R.string.tab_settings, Icons.Filled.Settings),
 )
 
 @Composable
@@ -95,7 +95,7 @@ fun AppGuardRoot() {
                         selected = current == t.screen,
                         onClick = { open(t.screen) },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
+                        label = { Text(stringResource(t.labelRes)) },
                     )
                 }
             }

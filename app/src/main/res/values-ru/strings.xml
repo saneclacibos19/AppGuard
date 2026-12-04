@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="tab_home">Главная</string>
+    <string name="xposed_description">Настройка доступа приложений к местоположению, идентификаторам устройства, буферу обмена и датчикам. События записываются в локальный журнал.</string>
+
+    <string name="tab_home">Главная</string>
     <string name="tab_apps">Приложения</string>
     <string name="tab_audit">Журнал</string>
     <string name="tab_settings">Настройки</string>
@@ -8,33 +10,33 @@
     <string name="tile_enforcing">Защита включена</string>
     <string name="tile_paused">Приостановлено</string>
     <string name="channel_blocked">Доступ заблокирован</string>
-    <string name="channel_blocked_desc">Уведомления, когда политика блокирует приложению доступ к личным данным</string>
+    <string name="channel_blocked_desc">Уведомления о том, что политика заблокировала приложению доступ к личным данным</string>
     <string name="notif_access_blocked">Заблокирован доступ: %1$s</string>
     <string name="about_title">AppGuard</string>
     <string name="about_version">Версия %1$s · схема политик v%2$s</string>
-    <string name="about_tagline">Понастраиваемая защита для Android с root: вы решаете, что каждое приложение видит о вашем местоположении, сети, SIM, идентификаторах, контактах, буфере обмена и датчиках.</string>
+    <string name="about_tagline">Защита личных данных на Android с root-доступом. Для каждого приложения можно выбрать, какие сведения о местоположении, сети, SIM, идентификаторах, контактах, буфере обмена и датчиках ему доступны.</string>
     <string name="about_developer">Разработчик</string>
     <string name="about_github">@%1$s на GitHub</string>
-    <string name="about_stays">Всё остаётся на телефоне: без доступа к сети, аккаунтов и телеметрии. Политики работают только в приложениях, которые вы настроили здесь и добавили в область модуля.</string>
+    <string name="about_stays">Всё остаётся на устройстве: без доступа к сети, аккаунтов и телеметрии. Политика действует, только если настроить её здесь и добавить приложение в область действия модуля AppGuard.</string>
     <string name="about_open">Открыть %1$s</string>
-    <string name="vpn_add_client">Добавить VPN или прокси</string>
+    <string name="vpn_add_client">Добавить клиент VPN или прокси</string>
     <string name="vpn_confirm_ports">Подтвердите локальные порты</string>
     <string name="vpn_search_apps">Поиск установленных приложений</string>
     <string name="vpn_no_apps">Нет доступных приложений.</string>
     <string name="vpn_no_matching">Ничего не найдено.</string>
-    <string name="vpn_looking">Ищу локальные порты…</string>
-    <string name="vpn_port_error">Не удалось проверить порты. Вернитесь назад и попробуйте снова.</string>
-    <string name="vpn_no_ports">Локальных портов нет. Клиент всё равно можно скрыть: приложение не увидит его в списке пакетов.</string>
+    <string name="vpn_looking">Поиск локальных портов…</string>
+    <string name="vpn_port_error">Не удалось проверить локальные порты. Вернитесь на предыдущий экран и попробуйте снова.</string>
+    <string name="vpn_no_ports">Локальные порты не найдены. Клиент всё равно можно скрыть из списка пакетов, доступных приложению.</string>
     <string name="vpn_select_ports">Отметьте порты, которые нужно закрыть для этого приложения.</string>
     <string name="vpn_cancel">Отмена</string>
-    <string name="vpn_hide_without">Скрыть без портов</string>
+    <string name="vpn_hide_without">Скрыть без блокировки портов</string>
     <string name="vpn_confirm">Подтвердить порты</string>
     <string name="vpn_back">Назад</string>
     <string name="apps_filter_all">Все</string>
     <string name="apps_filter_policy">С политикой</string>
     <string name="apps_filter_user">Пользовательские</string>
     <string name="apps_filter_system">Системные</string>
-    <string name="apps_search">Поиск по названию или пакету</string>
+    <string name="apps_search">Поиск по названию приложения или пакета</string>
     <string name="apps_select">Выбрать</string>
     <string name="apps_deselect_all">Снять выделение</string>
     <string name="apps_select_all">Выбрать все</string>
@@ -45,13 +47,13 @@
     <string name="apps_no_matching">Нет подходящих приложений</string>
     <string name="apps_no_matching_in">Нет подходящих приложений в категории «%1$s».</string>
     <string name="apps_nothing_to_show">В категории «%1$s» пусто.</string>
-    <string name="apps_restart">Перезапустить</string>
-    <string name="apps_protected">Системное</string>
+    <string name="apps_restart">Нужен перезапуск</string>
+    <string name="apps_protected">Системный компонент</string>
     <string name="apps_audit_only">Только журнал</string>
     <string name="apps_paused">Приостановлено</string>
     <string name="apps_policy_off">Политика выключена</string>
     <string name="apps_apply_template">Применить шаблон к приложениям: %1$d</string>
-    <string name="apps_no_templates">Шаблонов пока нет. Сохраните его в редакторе политики.</string>
+    <string name="apps_no_templates">Шаблонов пока нет. Откройте политику приложения, чтобы сохранить шаблон.</string>
     <string name="common_cancel">Отмена</string>
     <string name="audit_range_1h">1 ч</string>
     <string name="audit_range_24h">24 ч</string>
@@ -61,16 +63,19 @@
     <string name="audit_action_modified">Изменённые</string>
     <string name="audit_action_observed">Наблюдаемые</string>
     <string name="audit_action_hooks">Статус хуков</string>
+    <string name="audit_export_confirm_title">Экспортировать журнал?</string>
+    <string name="audit_export_confirm_body">Файл сохранится вне AppGuard. Если настройка «Скрывать чувствительные значения» выключена, в файл могут попасть значения, которые политика ограничила или подменила.</string>
+    <string name="audit_export_confirm_yes">Экспортировать</string>
     <string name="audit_exported">Экспортировано событий: %1$d.</string>
     <string name="audit_export_failed">Не удалось экспортировать: %1$s</string>
-    <string name="audit_search">Поиск по пакету, API, деталям</string>
+    <string name="audit_search">Поиск по пакету, API или деталям события</string>
     <string name="audit_clear_search">Очистить поиск</string>
     <string name="audit_more">Ещё</string>
     <string name="audit_export_json">Экспорт в JSON</string>
     <string name="audit_export_csv">Экспорт в CSV</string>
     <string name="audit_delete_events">Удалить события…</string>
     <string name="audit_all_apps">Все приложения</string>
-    <string name="audit_no_events">Ничего не найдено.</string>
+    <string name="audit_no_events">Нет подходящих событий.</string>
     <string name="audit_col_time">Время</string>
     <string name="audit_col_app">Приложение</string>
     <string name="audit_col_pid">PID</string>
@@ -79,7 +84,7 @@
     <string name="audit_col_policy">Политика</string>
     <string name="audit_col_action">Действие</string>
     <string name="audit_col_outcome">Результат</string>
-    <string name="audit_col_count">Повторы</string>
+    <string name="audit_col_count">Число срабатываний</string>
     <string name="audit_col_detail">Детали</string>
     <string name="audit_close">Закрыть</string>
     <string name="audit_delete_all_title">Удалить все события?</string>
@@ -111,30 +116,30 @@
     <string name="outcome_failed">Ошибка</string>
     <string name="outcome_undetermined">Неизвестно</string>
     <string name="home_not_shared_title">Настройки не переданы</string>
-    <string name="home_not_shared_body">Приложения из области модуля пока не видят настройки.</string>
-    <string name="home_whats_protected">Что защищается</string>
-    <string name="home_whats_protected_sub">Приложения, у которых политика меняет данные этой категории.</string>
+    <string name="home_not_shared_body">Приложения из области действия модуля пока не могут прочитать настройки.</string>
+    <string name="home_whats_protected">Что под защитой</string>
+    <string name="home_whats_protected_sub">Сколько приложений получают изменённые данные в каждой категории.</string>
     <string name="home_recent">Недавние ограничения</string>
     <string name="home_see_all">Смотреть все</string>
     <string name="home_nothing_title">Пока ничего не ограничено</string>
-    <string name="home_nothing_body">Здесь появятся обращения, которые политика ограничила или подменила. В журнале также видны вызовы, которые только наблюдались.</string>
+    <string name="home_nothing_body">Здесь появятся обращения, которые политика ограничила или подменила. В журнале также видны вызовы, которые AppGuard оставил без изменений.</string>
     <string name="home_help">Помощь</string>
     <string name="home_troubleshooting">Если что-то не работает</string>
-    <string name="home_tip_scope">Политика действует, только если приложение отмечено в области модуля AppGuard в менеджере LSPosed или Vector.</string>
-    <string name="home_tip_restart">Большинство хуков ставится при запуске процесса: включив политику, остановите приложение.</string>
-    <string name="home_tip_reports">На странице политики видно, установились ли хуки и когда они последний раз отвечали.</string>
+    <string name="home_tip_scope">Политика действует, только если приложение отмечено в области действия модуля AppGuard в менеджере LSPosed или Vector.</string>
+    <string name="home_tip_restart">Большинство хуков устанавливается при запуске приложения. После включения политики остановите и снова откройте приложение.</string>
+    <string name="home_tip_reports">На странице политики видно, установились ли хуки и когда от приложения поступил последний отчёт.</string>
     <string name="home_tip_misbehaves">Если приложение ведёт себя странно, выключите его политику или общий переключатель: при следующем запуске оно вернётся к обычному поведению.</string>
     <string name="home_hook_api">API хуков %1$s · Android %2$s (API %3$d)</string>
     <string name="home_config_shared"> · настройки переданы %1$s</string>
     <string name="home_module_inactive">Модуль не активен</string>
     <string name="home_module_inactive_body">Включите AppGuard в менеджере LSPosed или Vector, затем остановите и снова откройте приложение.</string>
     <string name="home_paused">Защита приостановлена</string>
-    <string name="home_paused_body">Все политики выключены, пока вы не включите их снова.</string>
+    <string name="home_paused_body">Политики не действуют, пока защита приостановлена.</string>
     <string name="home_active">Защита работает</string>
-    <string name="home_none_enabled">Пока ни у одного приложения нет включённой политики. Откройте «Приложения» и выберите, что кому видно.</string>
-    <string name="home_enforced">Ваши политики применяются.</string>
+    <string name="home_none_enabled">Пока ни у одного приложения нет включённой политики. На вкладке «Приложения» можно выбрать, какие данные доступны каждому приложению.</string>
+    <string name="home_enforced">Включённые политики применяются.</string>
     <string name="home_enforce">Применять политики</string>
-    <string name="home_kill_hint">Выключение общего переключателя останавливает все политики за пару секунд.</string>
+    <string name="home_kill_hint">Выключите этот переключатель, чтобы приостановить все политики в течение нескольких секунд.</string>
     <string name="home_privacy_report">Отчёт о приватности</string>
     <string name="home_report_summary">Событий за %2$d дн.: %1$d</string>
     <string name="home_not_limited">Не ограничено</string>
@@ -152,7 +157,7 @@
         <item quantity="other">события за неделю</item>
     </plurals>
     <plurals name="apps_in_category">
-        <item quantity="one">1 приложение</item>
+        <item quantity="one">%d приложение</item>
         <item quantity="few">%d приложения</item>
         <item quantity="many">%d приложений</item>
         <item quantity="other">%d приложения</item>
@@ -164,42 +169,46 @@
     <string name="set_dynamic_color">Динамические цвета</string>
     <string name="set_dynamic_desc">Цвета подстраиваются под обои.</string>
     <string name="set_defaults_title">Поведение политик по умолчанию</string>
-    <string name="set_defaults_sub">Применяется к категориям со значением «По умолчанию» в политике приложения. Действует только для приложений с включённой политикой, остальные не меняются.</string>
+    <string name="set_defaults_sub">Эти настройки действуют, если в категории включённой политики выбрано «По умолчанию». Приложения без включённой политики работают как обычно.</string>
     <string name="set_loc">Местоположение</string>
     <string name="set_clip">Чтение буфера обмена</string>
     <string name="set_sensors">Датчики (ограничение скрывает выбранные группы)</string>
-    <string name="set_wifi">Идентичность Wi-Fi сети</string>
+    <string name="set_wifi">Сведения о сети Wi-Fi</string>
     <string name="set_contacts">Контакты, журнал вызовов и календарь</string>
     <string name="set_phone">Данные телефона и SIM</string>
     <string name="set_ident">Идентификаторы устройства (только «Разрешить»)</string>
     <string name="set_reset_defaults">Сбросить на «Разрешить»</string>
-    <string name="set_logging">Журналирование</string>
+    <string name="set_logging">Журнал событий</string>
     <string name="set_logging_sub">Отчёты о хуках записываются всегда, чтобы приложение показывало, действует ли защита.</string>
     <string name="set_level_off">Выключено</string>
     <string name="set_level_actions">Изменения</string>
     <string name="set_level_all">Всё</string>
-    <string name="set_log_off">События приватности не записываются.</string>
+    <string name="set_log_off">Обращения к данным не записываются.</string>
     <string name="set_log_actions">Записываются вызовы, которые политика ограничила или подменила.</string>
-    <string name="set_log_all">Дополнительно записываются вызовы, которые только наблюдались.</string>
+    <string name="set_log_all">В журнал также попадают вызовы, которые AppGuard оставил без изменений.</string>
     <string name="set_redact">Скрывать чувствительные значения</string>
-    <string name="set_redact_desc">Скрывает подставленные идентификаторы и координаты в деталях событий. Содержимое буфера и настоящие идентификаторы не пишутся в журнал в любом случае.</string>
-    <string name="set_notifications">Уведомления о доступе</string>
+    <string name="set_redact_desc">Скрывает подставленные идентификаторы и координаты в деталях событий. Содержимое буфера обмена и настоящие идентификаторы никогда не попадают в журнал.</string>
+    <string name="set_notifications">Уведомления о блокировке</string>
     <string name="set_notifications_desc">Показывать уведомление, когда политика блокирует доступ.</string>
     <string name="set_retention">Хранение</string>
     <string name="set_keep_days">Хранить события %1$d дн.</string>
     <string name="set_keep_max">Хранить не более %1$d событий</string>
-    <string name="set_apply_retention">Применить очистку сейчас</string>
+    <string name="set_apply_retention">Очистить журнал по этим правилам</string>
     <string name="set_backup">Резервная копия</string>
     <string name="set_backup_sub">Экспорт и импорт всей конфигурации: политики, шаблоны и настройки.</string>
     <string name="set_export">Экспорт</string>
     <string name="set_import">Импорт</string>
     <string name="set_recovery">Восстановление и обслуживание</string>
-    <string name="set_recovery_1">После выключения политики хуки пропускают всё без изменений в течение пары секунд; для полной чистоты перезапустите приложение.</string>
+    <string name="set_recovery_1">После выключения политики AppGuard перестаёт изменять вызовы приложения в течение нескольких секунд. Чтобы полностью вернуть приложение в исходное состояние, перезапустите его.</string>
     <string name="set_recovery_2">Если AppGuard не открывается, отключите модуль в менеджере LSPosed или Vector: приложения вернутся к обычному поведению при следующем запуске.</string>
     <string name="set_disable_all">Выключить все политики</string>
-    <string name="set_clean">Очистить удалённые</string>
+    <string name="set_clean">Удалить политики удалённых приложений</string>
     <string name="set_removed_n">Удалено политик для удалённых приложений: %1$d.</string>
     <string name="set_all_installed">Все политики относятся к установленным приложениям.</string>
+    <string name="set_denials">Отозванные разрешения Android</string>
+    <string name="set_denials_sub">AppGuard сохраняет сведения о разрешениях перед отзывом. Их можно восстановить даже после удаления политики.</string>
+    <string name="set_denials_none">Отозванных разрешений нет.</string>
+    <string name="set_denials_failed">Не удалось восстановить разрешения: %1$s</string>
     <string name="set_diagnostics">Диагностика совместимости</string>
     <string name="set_hook_runtime">Среда хуков</string>
     <string name="set_hook_active">активна, Xposed API %1$d</string>
@@ -208,6 +217,9 @@
     <string name="set_available">доступны</string>
     <string name="set_unavailable">недоступны</string>
     <string name="set_problem">Проблема</string>
+    <string name="set_policy_channel">Передача политик</string>
+    <string name="set_policy_publish_problem">Не удалось опубликовать политики. Проверьте root-доступ и настройки LSPosed.</string>
+    <string name="set_policy_channel_per_app">у каждого приложения свой файл, доступный только ему</string>
     <string name="set_schema">Схема политик</string>
     <string name="set_android">Android</string>
     <string name="set_device">Устройство</string>
@@ -216,53 +228,78 @@
     <string name="set_status_unverified">не проверено</string>
     <string name="set_status_missing">не реализовано</string>
     <string name="set_disable_all_title">Выключить все политики?</string>
-    <string name="set_disable_all_body">Все политики приложений выключаются. Настройки сохраняются, чтобы включать их по отдельности.</string>
+    <string name="set_disable_all_body">Все политики выключатся, но их настройки сохранятся. Политики можно будет включить по отдельности.</string>
     <string name="set_disable_all_confirm">Выключить все</string>
     <string name="set_restore_title">Восстановить копию?</string>
     <string name="set_restore_body">Это заменит все политики, шаблоны и настройки.</string>
     <string name="set_backup_exported">Копия сохранена.</string>
     <string name="set_export_failed">Не удалось сохранить: %1$s</string>
     <string name="set_read_failed">Не удалось прочитать файл: %1$s</string>
+    <string name="set_restore_failed">Копия не восстановлена: %1$s</string>
     <string name="set_restored">Копия восстановлена.</string>
     <string name="set_restore">Восстановить</string>
-    <string name="set_notif_denied">Разрешение на уведомления не выдано. Включите его в настройках системы, чтобы получать уведомления о доступе.</string>
+    <string name="set_notif_denied">Чтобы получать уведомления о блокировке, разрешите уведомления AppGuard в настройках Android.</string>
     <string name="ed_back">Назад</string>
     <string name="ed_delete_policy">Удалить политику</string>
-    <string name="ed_never_hooks">AppGuard не хукает этот пакет: это системный компонент.</string>
+    <string name="ed_never_hooks">AppGuard не перехватывает вызовы этого пакета, поскольку он относится к системным компонентам.</string>
     <string name="ed_apply_policy">Применять политику</string>
     <string name="ed_settings_apply">Настройки ниже применяются к этому приложению.</string>
-    <string name="ed_settings_off">Выключено: приложение работает как обычно, настройки ниже сохраняются.</string>
+    <string name="ed_settings_off">Приложение работает как обычно. Настройки сохраняются.</string>
+    <string name="ed_resolver_issue">Не применено: %1$s</string>
     <string name="ed_protected_now">Защищено сейчас</string>
     <string name="ed_apply_template">Применить шаблон</string>
     <string name="ed_save_template">Сохранить как шаблон</string>
     <string name="ed_restart_needed">Нужен перезапуск</string>
-    <string name="ed_restart_body">Политика изменилась после последнего запуска. Остановите приложение, чтобы применилось всё.</string>
+    <string name="ed_restart_body">Политика изменилась после последнего запуска. Остановите и снова откройте приложение, чтобы применить все изменения.</string>
     <string name="ed_stopped">Приложение остановлено; политика применится при следующем запуске.</string>
     <string name="ed_stop_failed">Не удалось остановить приложение: %1$s</string>
     <string name="ed_not_applied">Не применено</string>
     <string name="ed_network_name">Имя сети</string>
     <string name="ed_bssid">BSSID</string>
-    <string name="ed_network_derived">Вычисляется из идентичности приложения; поворот идентификатора в разделе «Идентификаторы» её изменит.</string>
-    <string name="ed_no_seed">Идентичности ещё нет; сохраните политику, чтобы она появилась.</string>
-    <string name="ed_empty_profile">Пустой профиль</string>
+    <string name="ed_network_derived">Эти данные зависят от подставных идентификаторов приложения. Их можно обновить в разделе «Идентификаторы устройства».</string>
+    <string name="ed_no_seed">Сохраните политику, чтобы создать подставные идентификаторы для приложения.</string>
+    <string name="ed_empty_profile">Скрыть другие установленные приложения</string>
     <string name="ed_empty_profile_desc">Приложение видит только системные приложения. Остальные исчезают из его запросов, как будто оно работает в отдельном пустом профиле. Отправка файлов, выбор файлов и доступ к ним продолжают работать.</string>
     <string name="ed_vpn_clients">Клиенты VPN и прокси</string>
     <string name="ed_no_client">Клиент не выбран. Локальные порты прокси остаются доступны этому приложению.</string>
     <string name="ed_no_ports">Скрыт от этого приложения; локальных портов нет</string>
     <string name="ed_remove_client">Удалить %1$s</string>
-    <string name="ed_add_client">+ Добавить VPN или прокси</string>
+    <string name="ed_add_client">+ Добавить клиент VPN или прокси</string>
+    <string name="ed_vpn_unknown_chains">Цепочки фаервола, не принадлежащие этой установке, не тронуты: %1$s</string>
+    <string name="ed_vpn_rules_problem">Не удалось применить или проверить правила сетевого доступа.</string>
     <string name="ed_blocked_rules">Закрытых локальных портов в наборе политик: %1$d.</string>
     <string name="ed_data_hidden">Данные, скрываемые ограничением</string>
     <string name="ed_sensor_hidden">Группы датчиков, скрываемые ограничением</string>
-    <string name="ed_crash_guard">Защита от цикла падений</string>
-    <string name="ed_audit">Журналирование</string>
-    <string name="ed_audit_sub">Записывает перехваченные вызовы этого приложения в локальный журнал. Значения скрываются, если в настройках не отключено скрытие; содержимое буфера и настоящие идентификаторы не записываются никогда.</string>
+    <string name="ed_crash_guard">Защита от повторных сбоев</string>
+    <string name="ed_audit">Журнал событий</string>
+    <string name="ed_audit_sub">Перехваченные вызовы приложения записываются в журнал. Скрытие чувствительных значений можно настроить в разделе «Настройки». Содержимое буфера обмена и настоящие идентификаторы никогда не записываются.</string>
     <string name="ed_audit_toggle">Записывать события приложения</string>
     <string name="ed_delete_title">Удалить политику?</string>
-    <string name="ed_delete_body">Все настройки приложения, включая синтетическую идентичность, будут удалены. Приложение вернётся к обычному поведению.</string>
+    <string name="ed_delete_body">Все настройки политики, включая подставные идентификаторы, будут удалены. Приложение вернётся к обычной работе.</string>
     <string name="ed_no_templates">Шаблонов нет.</string>
     <string name="ed_save_template_desc">Сохранить текущие настройки как шаблон для других приложений.</string>
     <string name="ed_template_name">Название шаблона</string>
+    <string name="ed_template_applied">Применён шаблон «%1$s»</string>
+    <string name="ed_template_saved">Сохранён шаблон «%1$s»</string>
+    <string name="ed_phone_hidden">Скрыт</string>
+    <string name="ed_location_zero_warning">Точка с координатами 0, 0 находится в Атлантическом океане. Некоторые приложения могут считать, что местоположение неизвестно.</string>
+    <string name="search_clear">Очистить поиск</string>
+    <string name="contact_source_contacts">Контакты</string>
+    <string name="contact_source_contacts_desc">Имена, номера телефонов, адреса электронной почты и группы</string>
+    <string name="contact_source_call_log">Журнал вызовов</string>
+    <string name="contact_source_call_log_desc">Входящие, исходящие и пропущенные вызовы</string>
+    <string name="contact_source_calendar">Календарь</string>
+    <string name="contact_source_calendar_desc">Календари, события, участники и напоминания</string>
+    <string name="sensor_group_motion">Движение</string>
+    <string name="sensor_group_motion_desc">Акселерометр, гироскоп, сила тяжести, линейное ускорение, векторы вращения и значительное движение</string>
+    <string name="sensor_group_compass">Компас</string>
+    <string name="sensor_group_compass_desc">Магнитометр, ориентация (курс) и геомагнитный вектор вращения</string>
+    <string name="sensor_group_environment">Окружающая среда</string>
+    <string name="sensor_group_environment_desc">Освещённость, давление, приближение, влажность и температура</string>
+    <string name="sensor_group_activity">Активность</string>
+    <string name="sensor_group_activity_desc">Счётчик и детектор шагов</string>
+    <string name="sensor_group_body">Показатели организма</string>
+    <string name="sensor_group_body_desc">Частота пульса и отдельные удары сердца</string>
     <string name="ed_save">Сохранить</string>
     <string name="ed_unknown_carrier">Неизвестный оператор</string>
     <string name="ed_carrier">Оператор</string>
@@ -272,17 +309,28 @@
     <string name="ed_runtime">Состояние защиты</string>
     <string name="ed_runtime_sub">Отчёт приходит из процесса приложения при запуске с включённой политикой.</string>
     <string name="ed_module_off">Модуль не активен, ничего не применяется.</string>
-    <string name="ed_policy_off">Политика выключена; приложение не меняется.</string>
-    <string name="ed_no_report">От приложения ещё нет отчёта. Убедитесь, что оно в области AppGuard в менеджере LSPosed или Vector, и перезапустите его.</string>
-    <string name="ed_last_start">Последний запуск: %1$s (pid %2$d).</string>
+    <string name="ed_policy_off">Политика выключена. Приложение работает как обычно.</string>
+    <string name="ed_no_report">От приложения ещё нет отчёта. Убедитесь, что оно отмечено в области действия AppGuard в менеджере LSPosed или Vector, и перезапустите его.</string>
+    <string name="ed_revision_stale">Процесс применяет ревизию %1$d, а сохранена %2$d: перезапустите приложение, чтобы применить текущую политику.</string>
+    <string name="ed_revision_applied">Применённая ревизия: %1$d.</string>
+    <string name="ed_legacy_report">Старые отчёты без имени процесса (не учитываются): %1$d.</string>
+    <string name="ed_last_start_process">Последний запуск процесса %3$s: %1$s (PID %2$d).</string>
+    <string name="ed_hooks_ok_process">Хуки установлены в %2$s %1$s: %3$s</string>
+    <string name="ed_hooks_installed_summary">Хуки установлены в процессе %2$s: %1$s.</string>
+    <string name="ed_hooks_failed_process">Хуки не установились в %1$s: %2$s</string>
+    <string name="ed_hooks_failed_summary">Не удалось установить хуки в процессе %1$s.</string>
+    <string name="ed_last_start">Последний запуск: %1$s (PID %2$d).</string>
     <string name="ed_hook_line">%1$s: %2$s</string>
     <string name="ed_force_stop">Остановить приложение (root)</string>
     <string name="ed_verified">Работа проверена: %1$s</string>
+    <string name="ed_verified_emulator">эмулятор x86_64 с Android 14 (API 34), Vector 2.2 (Xposed API 102), тестовое приложение</string>
+    <string name="ed_verified_device">Nothing A001 с Android 16 (API 36), Vector, тестовые приложения</string>
     <string name="ed_unverified">Реализовано; работа на устройстве ещё не проверена.</string>
     <string name="ed_not_implemented">В этой сборке не реализовано. Эти настройки ни на что не влияют.</string>
     <string name="ed_no_hooks">Хуки: от этого приложения пока нет отчёта.</string>
     <string name="ed_hooks_ok">Хуки установлены %1$s: %2$s</string>
     <string name="ed_hooks_failed">Хуки не установились: %1$s</string>
+    <string name="ed_hook_failed_feature">Не удалось включить «%1$s».</string>
     <string name="ed_interception">Точки перехвата и ограничения</string>
     <string name="ed_loc_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_loc_allow">Не изменять результаты определения местоположения.</string>
@@ -290,7 +338,7 @@
     <string name="ed_loc_simulate">Отдавать через LocationManager тестовую точку ниже вместо реального местоположения.</string>
     <string name="ed_id_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_android_allow">Отдавать настоящий Android ID (он уже свой у каждого приложения).</string>
-    <string name="ed_android_simulate">Отдавать стабильный подставленный Android ID, вычисленный из идентичности приложения.</string>
+    <string name="ed_android_simulate">Возвращать подставной Android ID, который остаётся постоянным для этого приложения.</string>
     <string name="ed_device_allow">Показывать настоящие manufacturer, brand, model, device и product.</string>
     <string name="ed_device_simulate">Показывать выбранный профиль устройства в android.os.Build (применится при следующем запуске).</string>
     <string name="ed_clip_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
@@ -300,50 +348,50 @@
     <string name="ed_vpn_restrict">Показывать обычную сеть, скрыть выбранных ниже клиентов и закрыть их локальные порты. Маршрутизация не меняется.</string>
     <string name="ed_net_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_net_allow">Не изменять сведения о Wi-Fi.</string>
-    <string name="ed_net_restrict">Скрыть имя Wi-Fi, адрес роутера, соседние сети и локальный IP — так Android поступает с приложениями без доступа к геолокации.</string>
+    <string name="ed_net_restrict">Скрыть имя Wi-Fi, адрес роутера, соседние сети и локальный IP, который отдают API Wi-Fi, — так Android поступает с приложениями без доступа к геолокации. Адреса самой сети (LinkProperties) остаются видны.</string>
     <string name="ed_net_simulate">Показывать стабильное вымышленное имя и адрес роутера; поиск соседних сетей пуст.</string>
     <string name="ed_contacts_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_contacts_allow">Не изменять чтение контактов, журнала вызовов и календаря.</string>
     <string name="ed_contacts_restrict">Выбранные ниже данные возвращаются пустыми, будто их нет. Ничего не удаляется.</string>
     <string name="ed_tel_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_tel_allow">Не изменять данные оператора, SIM и номера телефона.</string>
-    <string name="ed_tel_restrict">Выглядеть так, будто SIM не вставлена: без оператора, страны и номера. Звонки и мобильный интернет работают.</string>
+    <string name="ed_tel_restrict">Приложение не видит оператора, страну и номер телефона — как если бы SIM не была вставлена. Звонки и мобильный интернет продолжают работать.</string>
     <string name="ed_tel_simulate">Показывать выбранного ниже оператора; номер телефона остаётся скрытым.</string>
     <string name="ed_sens_default">Использовать значение по умолчанию из настроек («Разрешить», если не меняли).</string>
     <string name="ed_sens_allow">Разрешить (только журнал)</string>
     <string name="ed_sens_allow_desc">Данные датчиков не меняются; регистрация датчиков записывается в журнал.</string>
     <string name="ed_sens_restrict">Выбранные группы датчиков выглядят отсутствующими: их нет в списке, регистрация не удаётся.</string>
-    <string name="ed_lat_err">Широта не число.</string>
-    <string name="ed_lon_err">Долгота не число.</string>
-    <string name="ed_acc_err">Точность не число.</string>
-    <string name="ed_alt_err">Высота не число.</string>
+    <string name="ed_lat_err">Введите широту числом.</string>
+    <string name="ed_lon_err">Введите долготу числом.</string>
+    <string name="ed_acc_err">Введите точность числом.</string>
+    <string name="ed_alt_err">Введите высоту числом.</string>
     <string name="ed_location_saved">Подставленное местоположение: %1$s, %2$s</string>
     <string name="ed_latitude">Широта</string>
     <string name="ed_longitude">Долгота</string>
-    <string name="ed_accuracy">Точность, м (не обяз.)</string>
-    <string name="ed_altitude">Высота, м (не обяз.)</string>
+    <string name="ed_accuracy">Точность, м (необязательно)</string>
+    <string name="ed_altitude">Высота, м (необязательно)</string>
     <string name="ed_save_location">Сохранить местоположение</string>
     <string name="ed_device_identifiers">Идентификаторы устройства</string>
     <string name="ed_android_id">Android ID</string>
-    <string name="ed_no_seed_short">(идентичности ещё нет)</string>
+    <string name="ed_no_seed_short">(подставных идентификаторов пока нет)</string>
     <string name="ed_app_will_read">Приложение увидит</string>
-    <string name="ed_rotate">Повернуть идентификатор (новое стабильное значение)</string>
+    <string name="ed_rotate">Создать новые идентификаторы</string>
     <string name="ed_sim_note">Вместе с этим подменяется рекламный ID: приложение получает нулевой идентификатор и признак отказа от персонализации. DRM-идентификатор тоже меняется, поэтому уже скачанные лицензии приложению, возможно, придётся обновить.</string>
     <string name="ed_device_model">Модель и производитель</string>
     <string name="ed_unknown_profile">Неизвестный профиль</string>
     <string name="ed_device_profile">Профиль устройства</string>
-    <string name="ed_protected_reason">AppGuard не хукает этот пакет: это системный компонент.</string>
+    <string name="ed_protected_reason">AppGuard не перехватывает вызовы этого пакета, поскольку он относится к системным компонентам.</string>
     <string name="feat_android_id">Android ID и рекламный ID</string>
     <string name="feat_device_info">Модель и производитель</string>
     <string name="feat_location">Местоположение</string>
     <string name="feat_clipboard">Чтение буфера обмена</string>
     <string name="feat_sensors">Датчики</string>
-    <string name="feat_network">Идентичность Wi-Fi сети</string>
+    <string name="feat_network">Сведения о сети Wi-Fi</string>
     <string name="feat_vpn">Видимость VPN</string>
     <string name="feat_isolation">Пустой профиль</string>
     <string name="feat_contacts">Контакты, журнал вызовов и календарь</string>
     <string name="feat_telephony">Телефон и SIM</string>
-    <string name="feat_crash_guard">Защита от цикла падений</string>
+    <string name="feat_crash_guard">Защита от повторных сбоев</string>
     <string name="tpl_strict">Строгий</string>
     <string name="tpl_personal">Защита личных данных</string>
     <string name="tpl_antitrack">Против отслеживания</string>
@@ -351,4 +399,120 @@
     <string name="tpl_audit">Только журнал</string>
     <string name="tpl_isolated">Изолированный профиль</string>
     <string name="tpl_novpn">Скрыть VPN</string>
+
+    <string name="ed_loc_denial">Отозвать разрешения на местоположение и в Android</string>
+    <string name="ed_loc_denial_desc">Android отзовёт доступ к местоположению. Отключение запрета не вернёт разрешение.</string>
+    <string name="ed_loc_denial_none">Изменений разрешений для этого приложения не зафиксировано.</string>
+    <string name="ed_loc_denial_applied">Разрешения Android на доступ к местоположению отозваны.</string>
+    <string name="ed_loc_denial_pending">Изменение разрешений ещё не подтверждено.</string>
+    <string name="ed_loc_denial_partial">Одно разрешение на доступ к местоположению всё ещё выдано.</string>
+    <string name="ed_loc_denial_unknown">Не удалось проверить изменение. Проверьте разрешения приложения в настройках Android.</string>
+    <string name="ed_location_permission_problem">Не удалось изменить разрешения на доступ к местоположению. Проверьте их в настройках Android.</string>
+    <string name="ed_loc_denial_conflict">После отзыва изменилось приложение или его разрешения. AppGuard не восстановит разрешения автоматически. Проверьте настройки Android.</string>
+    <string name="ed_loc_denial_drift">Доступ к местоположению снова выдан вне AppGuard (%1$s). Сохранённая запись больше не совпадает с настройками Android.</string>
+    <string name="ed_loc_denial_restored">Разрешения восстановлены.</string>
+    <string name="ed_loc_denial_restore">Восстановить разрешения</string>
+    <string name="ed_loc_denial_apply">Отозвать разрешения</string>
+    <string name="ed_loc_denial_restore_yes">Восстановить разрешения</string>
+    <string name="ed_loc_denial_apply_title">Отозвать разрешения Android на доступ к местоположению?</string>
+    <string name="ed_loc_denial_apply_body">%1$s, пользователь %2$d. AppGuard отзовёт ACCESS_FINE_LOCATION и ACCESS_COARSE_LOCATION. Запросы местоположения, в том числе через сервисы Google Play, будут завершаться ошибкой. Android может остановить приложение, а оно — снова запросить доступ. AppGuard запишет, какие разрешения отозвал, и сможет восстановить их, пока приложение не изменилось.</string>
+    <string name="ed_loc_denial_restore_title">Восстановить разрешения на доступ к местоположению?</string>
+    <string name="ed_loc_denial_restore_body">AppGuard восстанавливает только те разрешения, которые отозвал сам, и только если приложение не обновляли и не переустанавливали. Если разрешение с тех пор изменилось в Android, AppGuard оставит его как есть.</string>
+    <string-array name="interception_points">
+        <item>AdvertisingIdClient.getAdvertisingIdInfo: нулевой идентификатор, ограничение отслеживания включено</item>
+        <item>MediaDrm.getPropertyByteArray(\"deviceUniqueId\"): стабильный идентификатор для каждого приложения</item>
+        <item>Один набор полей на профиль: Build.MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT, BOARD, HARDWARE, ID, DISPLAY, TAGS, TYPE, HOST, USER, SOC_MODEL и Build.VERSION.INCREMENTAL. Из тех же значений формируется FINGERPRINT.</item>
+        <item>Поля adb_enabled, development_settings_enabled и mock_location в Settings.Global читаются как выключенные</item>
+        <item>LocationManager.requestLocationUpdates с LocationListener или PendingIntent</item>
+        <item>LocationManager.requestSingleUpdate (перехватывается, но не проверялся тестовым приложением)</item>
+        <item>ClipboardManager.getPrimaryClip / getPrimaryClipDescription / getText (только чтение)</item>
+        <item>SensorManager.getSensorList / getDefaultSensor (ограниченные типы скрываются)</item>
+        <item>SensorManager.registerListener / requestTriggerSensor (для ограниченных типов возвращается false)</item>
+        <item>WifiInfo.getSSID / getBSSID / getMacAddress / getIpAddress (включая WifiManager.getConnectionInfo и NetworkCapabilities.getTransportInfo)</item>
+        <item>WifiManager.getScanResults (соседние сети)</item>
+        <item>NetworkInterface.getHardwareAddress (перехватывается; на тестовом эмуляторе интерфейсы недоступны приложениям)</item>
+        <item>Копии сведений о возможностях сети в ConnectivityManager</item>
+        <item>Запросы PackageManager для выбранных клиентов</item>
+        <item>LinkProperties.getDnsServers (частные DNS-серверы)</item>
+        <item>Правила межсетевого экрана для выбранных локальных портов (требуется root-доступ)</item>
+        <item>Все перегрузки ContentResolver.query и ContentProviderClient.query для поставщиков контактов, журнала вызовов и календаря</item>
+        <item>TelephonyManager: оператор SIM и сети, имя и страна оператора, номер телефона, GID1, идентификатор оператора</item>
+        <item>ServiceState.getOperatorNumeric / getOperatorAlphaLong / getOperatorAlphaShort (включая getServiceState и события TelephonyCallback/PhoneStateListener)</item>
+        <item>CellIdentityLte/Gsm/Wcdma/Nr/Tdscdma: getMcc, getMnc, getMccString, getMncString и имя оператора (включая getAllCellInfo и NetworkRegistrationInfo)</item>
+        <item>Стандартный обработчик неперехваченных исключений процесса приложения (вызов передаётся по цепочке, обработчик не заменяется)</item>
+    </string-array>
+    <string-array name="limit_android_id">
+        <item>При обходе публичного метода (ContentResolver.query/call к поставщику настроек, Settings.Secure.getStringForUser или нативный код) доступно настоящее значение.</item>
+        <item>Начиная с Android 8 значение ANDROID_ID уже различается для каждого ключа подписи и пользователя. Подменяется именно это значение.</item>
+        <item>Подмена возвращает предусмотренный API признак отказа от персонализации рекламы. Другие функции Play services (App Set ID, аналитика) не меняются.</item>
+        <item>Подставной DRM-идентификатор не меняется до обновления идентичности. До этого воспроизведение использует прежние лицензии.</item>
+    </string-array>
+    <string-array name="limit_device_info">
+        <item>Свойства системы (getprop, нативная функция __system_property_get), остальные поля Build.VERSION (RELEASE, SDK_INT, уровень обновления безопасности) и строки нативного кода и GPU по-прежнему описывают реальное устройство.</item>
+        <item>После записи поля проверяются. Если часть полей не записалась, изменения отменяются и отображается ошибка.</item>
+        <item>Изменения вступают в силу при запуске процесса. Перезапустите приложение после редактирования.</item>
+        <item>Строки User-Agent в WebView и определение устройства на сервере не меняются.</item>
+    </string-array>
+    <string-array name="limit_location">
+        <item>Вызовы FusedLocationProviderClient из Google Play services не перехватываются, а большинство приложений используют именно его.</item>
+        <item>Статус и измерения GNSS, NMEA, сканирование Wi-Fi и сотовых сетей, а также геолокация по IP всё ещё могут раскрыть местоположение.</item>
+        <item>Нативный код и другие процессы не затрагиваются. Системные службы определения местоположения для экстренных вызовов не меняются.</item>
+        <item>Подставные координаты не помечаются как тестовые. В режиме «Ограничить» координаты не возвращаются, но ошибки нет.</item>
+        <item>AppGuard может также отозвать системные разрешения приложения на доступ к местоположению. Это отдельное обратимое действие, а не перехват: Android возвращает SecurityException и может остановить процесс, а запросы через Play services тоже завершаются ошибкой. AppGuard заранее записывает изменения и может вернуть разрешения, только если приложение не изменилось.</item>
+    </string-array>
+    <string-array name="limit_clipboard">
+        <item>Запись в буфер обмена (setPrimaryClip/setText) не затрагивается.</item>
+        <item>В режиме «Ограничить» AppGuard отвечает внутри процесса приложения: система не передаёт содержимое и не показывает уведомление о вставке.</item>
+        <item>Вставку через клавиатуру или меню текстового поля обрабатывает система вместе с IME, а не вызовы ClipboardManager в приложении. Такая вставка продолжает работать.</item>
+        <item>Содержимое буфера обмена никогда не записывается в журнал.</item>
+    </string-array>
+    <string-array name="limit_sensors">
+        <item>В режиме «Разрешить» запросы на подписку записываются в журнал, а данные датчиков не меняются.</item>
+        <item>Вызовы устаревшего API SensorListener с битовой маской (устарел с API 3) записываются в журнал, но не фильтруются.</item>
+        <item>Нативный ASensorManager (NDK), события движения в WebView и JavaScript, а также другие процессы не затрагиваются.</item>
+        <item>Запрос на подписку будет отклонён, даже если приложение получило объект датчика до изменения политики.</item>
+    </string-array>
+    <string-array name="limit_network">
+        <item>В режиме «Ограничить» приложение получает те же данные, что и при отсутствии разрешения Android на геолокацию: «&lt;unknown ssid&gt;», BSSID 02:00:00:00:00:00 и пустой список соседних сетей.</item>
+        <item>В режиме «Подменить» имя сети и BSSID вычисляются на основе подставной идентичности и остаются стабильными. Список соседних сетей пуст, IP-адрес не меняется.</item>
+        <item>Подключение не меняется. Публичный IP-адрес, DNS и проверки на стороне сервера не затрагиваются.</item>
+        <item>Нативный код (ioctl/netlink) и обратные вызовы WifiManager, передающие ScanResult напрямую, не фильтруются.</item>
+    </string-array>
+    <string-array name="limit_vpn">
+        <item>В режиме «Ограничить» приложение видит обычную сеть: без VPN-транспорта, с NOT_VPN и без VpnTransportInfo. Выбранные клиенты скрываются из результатов поиска пакетов, а DNS-серверы с частными адресами заменяются публичными. Интерфейсы с именами вида tun и номером также скрываются; подключения приложения к подтверждённым локальным портам выбранных клиентов блокируются по TCP и UDP.</item>
+        <item>Маршрутизация, состояние VPN, прямые запросы интерфейсов, DNS, другие признаки SDK и нативного кода, а также наблюдения со стороны сервера не меняются. Для блокировки портов нужен root-доступ; она действует только на новые подключения.</item>
+    </string-array>
+    <string-array name="limit_isolation">
+        <item>В режиме «Ограничить» приложение видит системные пакеты и собственный пакет. Остальные пакеты скрываются из результатов поиска. Intents, системное меню выбора приложения, выбор файлов и доступ к файлам не затрагиваются: можно по-прежнему делиться файлами и сохранять их.</item>
+        <item>Приложение не найдёт другой пакет по имени: например, банк может не найти свою службу, а игра — приложение-компаньон. Нативный код, другие процессы и системные списки пакетов не меняются.</item>
+    </string-array>
+    <string-array name="limit_contacts">
+        <item>Ограниченный запрос возвращает пустой курсор с запрошенными столбцами, как если бы записей не было. Разрешение не отзывается.</item>
+        <item>Запись (insert/update/delete) и системный выбор контактов не затрагиваются.</item>
+        <item>Ограниченный запрос с явно заданными столбцами не доходит до поставщика данных. При отсутствии разрешения или ошибке поставщика он также возвращает пустой результат.</item>
+        <item>Запросы через ContentProviderClient перехватываются, но на устройстве проверены только запросы через ContentResolver.</item>
+        <item>Данные, которые приложение уже скопировало или получает с сервера, не меняются.</item>
+    </string-array>
+    <string-array name="limit_telephony">
+        <item>В режиме «Ограничить» приложение видит, будто SIM не установлена: нет оператора, страны, номера телефона, подписок и MCC/MNC в ServiceState и обслуживающей соте. Состояние SIM, звонки и мобильный интернет не меняются.</item>
+        <item>В режиме «Подменить» приложение получает MCC/MNC, имя и страну выбранного оператора через все поддерживаемые API, включая ServiceState и данные обслуживающей соты. Номер телефона остаётся скрытым.</item>
+        <item>В обоих режимах списки подписок (SubscriptionManager) пусты: каждая запись содержит настоящего оператора и номер.</item>
+        <item>IMEI, IMSI и серийный номер SIM недоступны обычным приложениям начиная с Android 10; вызовы для их чтения не перехватываются.</item>
+        <item>Страну всё ещё можно определить по языковым настройкам, часовому поясу, IP-адресу или местоположению.</item>
+        <item>TAC, CI/ECI, PCI, EARFCN и технология радиосвязи по-прежнему описывают реальную сеть.</item>
+    </string-array>
+    <string-array name="limit_crash_guard">
+        <item>Если приложение три раза подряд аварийно завершится в течение 60 секунд после запуска, его политика будет приостановлена до повторного сохранения.</item>
+        <item>Сбои нативного кода и случаи отсутствия ответа (ANR) не учитываются.</item>
+        <item>Небольшой файл со счётчиком хранится в каталоге no_backup самого приложения.</item>
+    </string-array>
+    <string name="ed_contacts_denial">Отозвать доступ к контактам</string>
+    <string name="ed_contacts_denial_desc">Android отзовёт доступ к контактам. Отключение запрета не вернёт разрешение.</string>
+    <string name="ed_media_denial">Отозвать доступ к медиафайлам</string>
+    <string name="ed_media_denial_desc">Android отзовёт разрешения на доступ к фото, видео и аудио. Файлы, которые вы сами передали приложению, могут остаться доступны.</string>
+    <string name="ed_system_denial_problem">Не удалось подтвердить все выбранные ограничения. Проверьте root-доступ и разрешения приложения в настройках Android.</string>
+    <string name="home_root_hint">Root-доступ нужен, чтобы передавать политики защищаемым приложениям и отзывать разрешения Android. Разрешите доступ для AppGuard в менеджере root, затем нажмите кнопку проверки.</string>
+    <string name="home_root_check">Проверить root-доступ</string>
+    <string name="home_root_ok">Root-доступ подтверждён.</string>
+    <string name="home_root_missing">Root-доступ недоступен. Проверьте настройки менеджера root.</string>
 </resources>

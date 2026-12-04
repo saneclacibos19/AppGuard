@@ -14,7 +14,14 @@ class AdvertisingIdClient {
     }
 
     companion object {
+        /** Set by the probe to imitate Play services failing; the hook must pass the error through. */
         @JvmStatic
-        fun getAdvertisingIdInfo(context: Context): Info = Info("11111111-2222-3333-4444-555555555555", false)
+        var failWith: Throwable? = null
+
+        @JvmStatic
+        fun getAdvertisingIdInfo(context: Context): Info {
+            failWith?.let { throw it }
+            return Info("11111111-2222-3333-4444-555555555555", false)
+        }
     }
 }

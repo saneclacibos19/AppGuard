@@ -1,5 +1,8 @@
 package io.github.imkamaran.appguard.config
 
+import io.github.imkamaran.appguard.BuildConfig
+import io.github.imkamaran.appguard.policy.FirewallChain
+import io.github.imkamaran.appguard.policy.FirewallOwnership
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +23,8 @@ data class LoopbackEndpoint(val address: String, val port: Int) {
 
 /** App-owned rules only. Callers must resolve package UIDs in the correct user and reject shared UIDs. */
 internal object VpnLoopbackFirewall {
+    /** Ties every chain to this installation, so the preview and the release build never collide. */
+    private val TAG = FirewallChain.tag(BuildConfig.APPLICATION_ID)
     private val lock = Mutex()
     private val uidField = Regex("(?:^|\\s)uid:([0-9]+)(?=\\s|$)")
     /** Both protocols are blocked per endpoint, so one rule pair covers TCP proxies and WireGuard tunnels. */
@@ -40,12 +45,35 @@ internal object VpnLoopbackFirewall {
         applyRules(targetUid, endpoints)
     }
 
-    /** Makes the installed rules match [desired] exactly, removing rules of UIDs that are gone. */
-    suspend fun reconcile(desired: Map<Int, Set<LoopbackEndpoint>>): Result<Unit> = run {
+    /** What one pass did: the chains this installation now owns, and the ones it does not touch. */
+    data class ReconcileResult(val ownership: FirewallOwnership, val unknown: Set<String>, val rules: Int = 0)
+
+    /**
+     * Makes the rules this installation owns match [desired]. Chains it does not own are reported
+     * and left alone: the kernel is shared with the other AppGuard build and with hand-made rules.
+     * With nothing to apply and nothing owned, no root command runs at all.
+     */
+    suspend fun reconcile(desired: Map<Int, Set<LoopbackEndpoint>>, owned: FirewallOwnership): Result<ReconcileResult> = run {
         desired.keys.forEach(::appUid)
-        val installed = installedUids()
-        for (uid in installed - desired.keys) applyRules(uid, emptySet())
-        for ((uid, endpoints) in desired) applyRules(uid, endpoints)
+        val wanted = desired.keys.map { chainName(it) }.toSet()
+        // The journal decides ownership; the kernel is read only when the pass may have to act.
+        if (!owned.chains.any { it !in wanted } && wanted.isEmpty()) {
+            return@run ReconcileResult(owned, emptySet())
+        }
+        val installed = installedChains()
+        val decision = owned.decide(installed, wanted)
+        if (!decision.touchesKernel && decision.chains == owned.chains) {
+            return@run ReconcileResult(owned.copy(chains = decision.chains), decision.unknown)
+        }
+        for (chain in decision.remove) {
+            val uid = FirewallChain.uidOf(chain) ?: continue
+            if (chain == chainName(uid)) applyRules(uid, emptySet())
+        }
+        for ((uid, endpoints) in desired) {
+            if (chainName(uid) in decision.apply) applyRules(uid, endpoints)
+        }
+        ReconcileResult(FirewallOwnership(decision.chains), decision.unknown,
+            desired.entries.sumOf { (uid, endpoints) -> if (chainName(uid) in decision.apply) endpoints.size else 0 })
     }
 
     private fun applyRules(targetUid: Int, endpoints: Set<LoopbackEndpoint>) {
@@ -72,14 +100,18 @@ internal object VpnLoopbackFirewall {
 
     suspend fun remove(targetUid: Int): Result<Unit> = apply(targetUid, emptySet())
 
-    private fun installedUids(): Set<Int> = buildSet {
+    private fun installedChains(): Set<String> = buildSet {
         for (tool in listOf("iptables", "ip6tables")) {
             for (line in root("$tool -w 5 -S").lineSequence()) {
-                val name = line.trim().removePrefix("-N AGVPN_")
-                if (name != line.trim()) name.toIntOrNull()?.let { add(it) }
+                val text = line.trim()
+                if (!text.startsWith("-N ${FirewallChain.PREFIX}")) continue
+                val name = text.removePrefix("-N ")
+                if (FirewallChain.uidOf(name) != null) add(name)
             }
         }
     }
+
+    private fun chainName(uid: Int) = FirewallChain.name(TAG, uid)
 
     internal fun parseListeners(output: String, uid: Int): Set<LoopbackEndpoint> = buildSet {
         val lines = output.lineSequence().filter { it.isNotBlank() }.iterator()
@@ -115,7 +147,7 @@ internal object VpnLoopbackFirewall {
     private data class Snapshot(val exists: Boolean, val endpoints: Set<LoopbackEndpoint>, val complete: Boolean)
 
     private class Table(private val tool: String, uid: Int) {
-        private val chain = "AGVPN_$uid"
+        private val chain = FirewallChain.name(TAG, uid)
         private val jump = "-o lo -m owner --uid-owner $uid -j $chain"
         private val ipv6 = tool == "ip6tables"
 
@@ -168,7 +200,8 @@ internal object VpnLoopbackFirewall {
                 appendLine("COMMIT")
             }
             root("${tool}-restore -w 5 --noflush <<'AGVPN_RULES'\n${transaction}AGVPN_RULES")
-            check(snapshot().endpoints == endpoints) { "Firewall update could not be verified" }
+            val after = snapshot()
+            check(after.complete && after.endpoints == endpoints) { "Firewall update could not be verified" }
         }
     }
 
@@ -191,11 +224,15 @@ internal object VpnLoopbackFirewall {
             }
         }
         try {
-            check(process.waitFor(15, TimeUnit.SECONDS)) { "Timed out waiting for root command" }
+            val finished = process.waitFor(15, TimeUnit.SECONDS)
             reader.join(1_000)
-            check(!reader.isAlive && output.length < 1_000_000) { "Root command output incomplete" }
-            check(process.exitValue() == 0) { output.toString().trim().take(500).ifBlank { "Root command failed: ${process.exitValue()}" } }
-            return output.toString()
+            val stuck = finished && (reader.isAlive || output.length > io.github.imkamaran.appguard.policy.RootCommand.MAX_OUTPUT_CHARS)
+            return when (val outcome = io.github.imkamaran.appguard.policy.RootCommand.decide(
+                output.toString(), if (finished) process.exitValue() else -1, timedOut = !finished, readerStuck = stuck,
+            )) {
+                is io.github.imkamaran.appguard.policy.RootCommand.Outcome.Ok -> outcome.output
+                is io.github.imkamaran.appguard.policy.RootCommand.Outcome.Failed -> error(outcome.reason)
+            }
         } finally {
             if (process.isAlive) process.destroyForcibly()
         }
