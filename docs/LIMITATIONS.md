@@ -64,10 +64,11 @@ there. Anything that does not go through those methods in that process is not af
 ## Isolation (empty profile)
 
 - With the empty profile on, the app's package queries see system packages and itself only. Hidden:
-  `getInstalledPackages`, `getInstalledApplications`, `getPackageInfo`, `getApplicationInfo`,
-  `queryIntentActivities`, `queryIntentServices`, `resolveActivity`, `resolveService`, `getPackagesForUid`
-  and `getLaunchIntentForPackage`. A hidden package answers `NameNotFoundException` or `null`, exactly as
-  an uninstalled one does.
+  `getInstalledPackages`, `getInstalledApplications`, `getPackageInfo` (both the name and the
+  `VersionedPackage` overload), `getApplicationInfo`, `getPackageUid`, `queryIntentActivities`,
+  `queryIntentServices`, `resolveActivity`, `resolveService`, `getPackagesForUid` and
+  `getLaunchIntentForPackage`. A hidden package answers `NameNotFoundException` or `null`, exactly as
+  an uninstalled one does, and its uid no longer maps to it.
 - Not touched: starting intents, the system chooser, the file picker, `MediaStore` and file access, because
   those go through the system and the other app rather than through the querying process. Verified with the
   profile on: `resolveActivity(ACTION_OPEN_DOCUMENT)` still returns DocumentsUI.

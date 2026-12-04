@@ -163,7 +163,15 @@ class ProbeActivity : Activity() {
                 val third = apps.count { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
                 val other = runCatching { packageManager.getApplicationInfo("com.yourvpndead", 0) }.isSuccess
                 val self = runCatching { packageManager.getApplicationInfo(packageName, 0) }.isSuccess
-                "total=${apps.size} third=$third other=$other self=$self " +
+                val uid = runCatching { packageManager.getPackageUid("com.yourvpndead", 0) }.getOrElse { -1 }
+                val uidPkgs = packageManager.getPackagesForUid(10342)?.toList()
+                val gmsUid = runCatching { packageManager.getPackageUid("com.google.android.gms", 0) }.getOrElse { -1 }
+                val gmsPkgs = if (gmsUid > 0) packageManager.getPackagesForUid(gmsUid)?.toList() else null
+                val versioned = runCatching {
+                    packageManager.getPackageInfo(android.content.pm.VersionedPackage("com.yourvpndead", 0), 0)
+                }.isSuccess
+                "total=${apps.size} third=$third other=$other self=$self uid=$uid versioned=$versioned " +
+                    "uidPkgs=$uidPkgs gmsUid=$gmsUid gmsPkgs=$gmsPkgs " +
                     "appguard=${apps.map { it.packageName }.filter { it.contains("appguard") }}"
             })
             "intents" -> report("intents", guard {

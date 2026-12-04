@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.os.Process
+import android.content.pm.VersionedPackage
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
 import de.robv.android.xposed.XposedBridge
 import io.github.imkamaran.appguard.policy.AuditAction
@@ -27,6 +27,18 @@ internal object VpnClientHidingHooks {
 
     private fun hiddenClients(policy: EffectivePolicy): Set<String> =
         if (policy.vpnVisibility == Mode.RESTRICT) policy.hiddenClientPackages else emptySet()
+
+    /** The package a lookup argument names; `getPackageInfo` also takes a [VersionedPackage]. */
+    private fun nameOf(arg: Any?): String? = when (arg) {
+        is String -> arg
+        is VersionedPackage -> arg.packageName
+        else -> null
+    }
+
+    /** Flags of [name], or 0 when the manager already treats it as absent. */
+    private fun flagsOf(name: String): Int = runCatching {
+        AndroidAppHelper.currentApplication()?.packageManager?.getApplicationInfo(name, 0)?.flags
+    }.getOrNull() ?: 0
 
     /** True when a query result for [name] must disappear under this policy. */
     private fun hide(policy: EffectivePolicy, name: String?, flags: Int, selfPackage: String): Boolean {
@@ -86,7 +98,7 @@ internal object VpnClientHidingHooks {
                 override fun accepts(param: MethodHookParam) = false
 
                 override fun after(param: MethodHookParam, policy: EffectivePolicy) {
-                    val name = param.args.firstOrNull() as? String ?: return
+                    val name = nameOf(param.args.firstOrNull()) ?: return
                     val flags = (param.result as? PackageInfo)?.applicationInfo?.flags ?: 0
                     if (!hide(policy, name, flags, self)) return
                     record(rt, policy, API)
@@ -114,15 +126,27 @@ internal object VpnClientHidingHooks {
                 override fun accepts(param: MethodHookParam) = false
 
                 override fun after(param: MethodHookParam, policy: EffectivePolicy) {
-                    val uid = param.args.firstOrNull() as? Int ?: return
+                    if (hiddenClients(policy).isEmpty() && !policy.emptyProfile) return
                     val result = param.result as? Array<*> ?: return
-                    val foreign = policy.emptyProfile && uid >= ANDROID_APP_UID && uid != Process.myUid()
-                    val clients = hiddenClients(policy)
-                    val kept: List<Any?> = if (foreign) emptyList() else result.filterNot { it is String && it in clients }
-                    if (foreign || kept.size != result.size) {
-                        record(rt, policy, "getPackagesForUid")
-                        param.result = kept.toTypedArray()
-                    }
+                    // Judge every name with the same rule as the list queries, so a system package stays
+                    // reachable through its uid and a hidden one does not leak through it.
+                    val kept = result.filterNot { it is String && hide(policy, it, flagsOf(it), self) }
+                    if (kept.size == result.size) return
+                    record(rt, policy, "getPackagesForUid")
+                    param.result = kept.toTypedArray()
+                }
+            })
+
+            XposedBridge.hookAllMethods(impl, "getPackageUid", object : GuardedHook(rt, Feature.VPN_VISIBILITY) {
+                override val hasAfter = true
+                override fun accepts(param: MethodHookParam) = false
+
+                override fun after(param: MethodHookParam, policy: EffectivePolicy) {
+                    val name = nameOf(param.args.firstOrNull()) ?: return
+                    if (!hide(policy, name, flagsOf(name), self)) return
+                    record(rt, policy, "getPackageUid")
+                    param.result = null
+                    param.throwable = PackageManager.NameNotFoundException(name)
                 }
             })
 
@@ -135,10 +159,7 @@ internal object VpnClientHidingHooks {
                     if (param.result == null) return
                     // The result Intent carries no flags, so ask the manager; a hidden package answers
                     // with NameNotFoundException here, which reads as "not installed".
-                    val flags = runCatching {
-                        AndroidAppHelper.currentApplication()?.packageManager?.getApplicationInfo(name, 0)?.flags
-                    }.getOrNull() ?: 0
-                    if (!hide(policy, name, flags, self)) return
+                    if (!hide(policy, name, flagsOf(name), self)) return
                     record(rt, policy, "getLaunchIntentForPackage")
                     param.result = null
                 }
@@ -184,5 +205,4 @@ internal object VpnClientHidingHooks {
     internal fun keepVisible(pkg: String?, flags: Int, selfPackage: String, emptyProfile: Boolean): Boolean =
         pkg == null || !emptyProfile || pkg == selfPackage || (flags and ApplicationInfo.FLAG_SYSTEM) != 0
 
-    private const val ANDROID_APP_UID = 10_000
 }
