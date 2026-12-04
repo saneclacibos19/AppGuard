@@ -228,7 +228,7 @@
     <string name="set_notif_denied">Разрешение на уведомления не выдано. Включите его в настройках системы, чтобы получать уведомления о доступе.</string>
     <string name="ed_back">Назад</string>
     <string name="ed_delete_policy">Удалить политику</string>
-    <string name="ed_never_hooks">AppGuard не хукает этот пакет: %1$s</string>
+    <string name="ed_never_hooks">AppGuard не хукает этот пакет: это системный компонент.</string>
     <string name="ed_apply_policy">Применять политику</string>
     <string name="ed_settings_apply">Настройки ниже применяются к этому приложению.</string>
     <string name="ed_settings_off">Выключено: приложение работает как обычно, настройки ниже сохраняются.</string>

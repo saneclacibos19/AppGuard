@@ -160,7 +160,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(16.dp))
                         if (protectedReason != null) {
-                            StatusLine(stringResource(R.string.ed_never_hooks, protectedReason ?: ""), Tone.NEUTRAL)
+                            StatusLine(stringResource(R.string.ed_never_hooks), Tone.NEUTRAL)
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {

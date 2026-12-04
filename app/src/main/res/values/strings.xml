@@ -231,7 +231,7 @@
     <string name="set_notif_denied">Notification permission denied. Allow it in system settings to get access notifications.</string>
     <string name="ed_back">Back</string>
     <string name="ed_delete_policy">Delete policy</string>
-    <string name="ed_never_hooks">AppGuard never hooks this package: %1$s</string>
+    <string name="ed_never_hooks">AppGuard does not hook this package: it is a system component.</string>
     <string name="ed_apply_policy">Apply policy</string>
     <string name="ed_settings_apply">Settings below apply to this app.</string>
     <string name="ed_settings_off">Off: the app keeps its normal behavior; settings below are kept.</string>
