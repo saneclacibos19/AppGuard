@@ -14,8 +14,8 @@ there. Anything that does not go through those methods in that process is not af
 ## Android ID
 
 - Hooked: `Settings.Secure.getString(ContentResolver, "android_id")`.
-- Advertising: `AdvertisingIdClient.getAdvertisingIdInfo` answers the documented opt-out (zero id, limit tracking on). `App Set ID` and the Play services measurement APIs are not touched.
-- DRM: `MediaDrm.getPropertyByteArray("deviceUniqueId")` returns 32 stable bytes derived from the app's seed, so licence-bound playback keeps one identity until the identity is rotated. Other DRM properties are unchanged.
+- Advertising: `AdvertisingIdClient.getAdvertisingIdInfo` answers as an opted-out user: a zero id with limit tracking on. `App Set ID` and the Play services measurement APIs are not touched.
+- DRM: `MediaDrm.getPropertyByteArray("deviceUniqueId")` returns 32 stable bytes derived from the app's seed, so licence-bound playback keeps one identity until the identity is rotated. Turning simulation on changes that id, so licences and downloads the app already obtained can stop working until it refreshes them. Other DRM properties are unchanged.
 - Not covered: `ContentResolver.query()`/`call()` on the settings provider, `Settings.Secure.getStringForUser` (hidden), `Settings.System`/`Global` lookups of other identifiers, native reads.
 - Android 8+ already gives each signing key and user a distinct ANDROID_ID; simulation replaces this already-scoped value with a stable synthetic one derived from a per-app seed. "Rotate identity" changes it.
 - Restrict is not offered: there is no meaningful "no ID" response apps expect.

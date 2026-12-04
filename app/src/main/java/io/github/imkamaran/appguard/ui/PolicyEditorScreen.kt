@@ -688,6 +688,12 @@ private fun IdentifierSection(
             val preview = if (SyntheticIds.isValidSeed(ids.seed)) SyntheticIds.androidId(policy.packageName, ids.seed) else "(no identity seed yet)"
             KeyValue("App will read", preview)
             TextButton(onClick = onRotate, enabled = editable) { Text("Rotate identity (new stable value)") }
+            Text(
+                "Covers the advertising ID too: the app reads a zero id with limit tracking on. " +
+                    "The DRM device id changes as well, so licences already downloaded by the app may need to be refreshed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         HorizontalDivider(Modifier.padding(vertical = 12.dp))

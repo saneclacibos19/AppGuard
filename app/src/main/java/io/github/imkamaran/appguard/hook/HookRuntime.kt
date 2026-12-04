@@ -32,7 +32,9 @@ internal class HookRuntime(
                 IdentifierHooks.installDrm(this)
         }
         install(Feature.DEVICE_INFO) {
-            IdentifierHooks.applyDeviceInfo(this, initial.effective) + "; " + IdentifierHooks.installDeviceState(this)
+            // Hooks first: applying Build fields throws on a ROM that refuses the write, and the
+            // device-state hooks must survive that.
+            IdentifierHooks.installDeviceState(this) + "; " + IdentifierHooks.applyDeviceInfo(this, initial.effective)
         }
         install(Feature.LOCATION) { LocationHooks.install(this) }
         install(Feature.CLIPBOARD) { ClipboardHooks.install(this) }

@@ -1,6 +1,5 @@
 package io.github.imkamaran.appguard.hook
 
-import android.app.AndroidAppHelper
 import android.content.ContentResolver
 import android.media.MediaDrm
 import android.os.Build
@@ -34,7 +33,7 @@ internal object IdentifierHooks {
     private const val DRM_API = "MediaDrm.getPropertyByteArray(deviceUniqueId)"
     private const val DEVICE_STATE_API = "Settings.Global device state"
 
-    /** The answer Google documents for a user who opted out of ad personalisation. */
+    /** What an app sees for a user who opted out of ad personalisation. */
     private const val ZERO_AD_ID = "00000000-0000-0000-0000-000000000000"
 
     fun installAndroidId(rt: HookRuntime): String {
@@ -93,10 +92,11 @@ internal object IdentifierHooks {
             ?: return "skipped: ads identifier library not bundled"
         val info = XposedHelpers.findClassIfExists("com.google.android.gms.ads.identifier.AdvertisingIdClient\$Info", rt.classLoader)
             ?: return "skipped: AdvertisingIdClient.Info not found"
+        // After the real call, so an app that catches Play services errors still gets them.
         XposedBridge.hookAllMethods(cls, "getAdvertisingIdInfo", object : GuardedHook(rt, Feature.ANDROID_ID) {
-            override fun accepts(param: MethodHookParam) = true
+            override val hasAfter = true
 
-            override fun before(param: MethodHookParam, policy: EffectivePolicy) {
+            override fun after(param: MethodHookParam, policy: EffectivePolicy) {
                 if (policy.androidId != Mode.SIMULATE) return
                 param.result = XposedHelpers.newInstance(info, ZERO_AD_ID, true)
                 rt.record(policy, Category.IDENTIFIERS, AD_ID_API, Mode.SIMULATE, AuditAction.SIMULATED, Outcome.SUCCEEDED, "zero id, limit tracking on")
