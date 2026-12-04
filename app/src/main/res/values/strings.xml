@@ -347,4 +347,11 @@
     <string name="feat_contacts">Contacts, call log &amp; calendar</string>
     <string name="feat_telephony">Phone &amp; SIM</string>
     <string name="feat_crash_guard">Crash-loop protection</string>
+    <string name="tpl_strict">Strict</string>
+    <string name="tpl_personal">Personal data guard</string>
+    <string name="tpl_antitrack">Anti-tracking</string>
+    <string name="tpl_clipboard">Clipboard guard</string>
+    <string name="tpl_audit">Audit only</string>
+    <string name="tpl_isolated">Isolated profile</string>
+    <string name="tpl_novpn">Hide VPN</string>
 </resources>

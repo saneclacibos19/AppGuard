@@ -207,7 +207,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                                 showTemplatePicker = false; selecting = false; selected = emptySet()
                             }.padding(vertical = 10.dp),
                         ) {
-                            Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(t.displayName(), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     if (templates.isEmpty()) Text(stringResource(R.string.apps_no_templates), style = MaterialTheme.typography.bodySmall)

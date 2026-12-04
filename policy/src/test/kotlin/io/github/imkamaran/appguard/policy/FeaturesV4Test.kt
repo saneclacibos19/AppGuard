@@ -49,6 +49,47 @@ class TemplatesTest {
         assertFalse(Templates.sanitize(PolicyTemplate("mine", "Mine", builtIn = true)).builtIn)
         assertTrue(Templates.sanitize(Templates.BUILT_IN.first()).builtIn)
     }
+
+    @Test
+    fun isolatedPresetTurnsOnTheEmptyProfileAndVpnRestriction() {
+        val isolated = Templates.byId(emptyList(), "builtin.isolated")!!
+        val p = Templates.apply(isolated, existing)
+        assertTrue(p.isolation.emptyProfile)
+        assertEquals(Mode.RESTRICT, p.vpnVisibility.mode)
+        assertEquals(Mode.RESTRICT, p.contacts.mode)
+    }
+
+    @Test
+    fun hidingVpnTouchesNothingElse() {
+        val hideVpn = Templates.byId(emptyList(), "builtin.novpn")!!
+        val p = Templates.apply(hideVpn, existing)
+        assertEquals(Mode.RESTRICT, p.vpnVisibility.mode)
+        assertEquals(Mode.DEFAULT, p.location.mode)
+        assertFalse(p.isolation.emptyProfile)
+    }
+
+    @Test
+    fun applyingAPresetKeepsTheChosenVpnClients() {
+        val client = VpnBlockedClient("org.amnezia.vpn", "Amnezia", listOf(VpnLoopbackPort("127.0.0.1", 56401)))
+        val withClient = existing.copy(vpnVisibility = VpnVisibilityPolicy(Mode.RESTRICT, listOf(client)))
+        val p = Templates.apply(Templates.byId(emptyList(), "builtin.strict")!!, withClient)
+        assertEquals(Mode.DEFAULT, p.vpnVisibility.mode) // strict leaves VPN alone
+        assertEquals(listOf(client), p.vpnVisibility.clients)
+    }
+
+    @Test
+    fun templatesCarryIsolationAndVpnButNeverSimulation() {
+        val t = Templates.fromPolicy(
+            "u2", "Full",
+            existing.copy(
+                isolation = IsolationPolicy(emptyProfile = true),
+                vpnVisibility = VpnVisibilityPolicy(Mode.RESTRICT),
+            ),
+        )
+        assertTrue(t.isolation)
+        assertEquals(Mode.RESTRICT, t.vpn)
+        assertEquals(Mode.DEFAULT, Templates.sanitize(PolicyTemplate("x", "y", vpn = Mode.SIMULATE)).vpn)
+    }
 }
 
 class BackupCodecTest {
@@ -90,6 +131,35 @@ class BackupCodecTest {
         assertEquals(setOf("com.example.a"), r.config.policies.keys)
         assertEquals(1, r.config.templates.size)
         assertEquals(3, r.notes.size)
+    }
+
+    @Test
+    fun roundTripKeepsIsolationAndVpnSettings() {
+        val full = config.copy(
+            policies = mapOf(
+                "com.example.a" to AppPolicy(
+                    "com.example.a",
+                    enabled = true,
+                    isolation = IsolationPolicy(emptyProfile = true),
+                    vpnVisibility = VpnVisibilityPolicy(
+                        Mode.RESTRICT,
+                        listOf(VpnBlockedClient("org.amnezia.vpn", "Amnezia", listOf(VpnLoopbackPort("127.0.0.1", 56401)))),
+                    ),
+                    identifiers = IdentifierPolicy(androidId = Mode.SIMULATE, seed = "00112233445566778899aabbccddeeff"),
+                ),
+            ),
+        )
+        val r = BackupCodec.import(BackupCodec.export(full, 2L, "0.6.0")) as ImportResult.Ok
+        assertEquals(full, r.config)
+    }
+
+    @Test
+    fun readsBackupsMadeBeforeIsolationAndVpnExisted() {
+        val legacy = """{"format":"appguard-backup","version":1,"config":{"schema":1,"policies":{"com.example.a":{"packageName":"com.example.a","enabled":true}}}}"""
+        val p = (BackupCodec.import(legacy) as ImportResult.Ok).config.policies.getValue("com.example.a")
+        assertFalse(p.isolation.emptyProfile)
+        assertEquals(Mode.DEFAULT, p.vpnVisibility.mode)
+        assertTrue(p.vpnVisibility.clients.isEmpty())
     }
 }
 

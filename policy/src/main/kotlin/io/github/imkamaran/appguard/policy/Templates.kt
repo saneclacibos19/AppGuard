@@ -22,6 +22,10 @@ data class PolicyTemplate(
     val contacts: Mode = Mode.DEFAULT,
     val contactSources: Set<String> = ContactSources.DEFAULT_RESTRICTED,
     val telephony: Mode = Mode.DEFAULT,
+    /** Empty profile: third-party apps disappear from package queries. */
+    val isolation: Boolean = false,
+    /** DEFAULT, ALLOW or RESTRICT; the VPN client list stays per app. */
+    val vpn: Mode = Mode.DEFAULT,
     val auditEnabled: Boolean = true,
     val builtIn: Boolean = false,
 )
@@ -37,6 +41,17 @@ object Templates {
             location = Mode.RESTRICT, clipboard = Mode.RESTRICT, sensors = Mode.RESTRICT,
             sensorGroups = setOf("motion", "compass"),
             network = Mode.RESTRICT, contacts = Mode.RESTRICT, telephony = Mode.RESTRICT, builtIn = true,
+        ),
+        PolicyTemplate(
+            id = "builtin.isolated", name = "Isolated profile",
+            location = Mode.RESTRICT, clipboard = Mode.RESTRICT, sensors = Mode.RESTRICT,
+            sensorGroups = setOf("motion", "compass"),
+            network = Mode.RESTRICT, contacts = Mode.RESTRICT, telephony = Mode.RESTRICT,
+            isolation = true, vpn = Mode.RESTRICT, builtIn = true,
+        ),
+        PolicyTemplate(
+            id = "builtin.novpn", name = "Hide VPN",
+            vpn = Mode.RESTRICT, builtIn = true,
         ),
         PolicyTemplate(
             id = "builtin.personal", name = "Personal data guard",
@@ -74,6 +89,8 @@ object Templates {
             contacts = policy.contacts.mode,
             contactSources = policy.contacts.restrictedSources,
             telephony = policy.telephony.mode,
+            isolation = policy.isolation.emptyProfile,
+            vpn = policy.vpnVisibility.mode,
             auditEnabled = policy.auditEnabled,
         ),
     )
@@ -92,6 +109,9 @@ object Templates {
             network = existing.network.copy(mode = t.network),
             contacts = ContactsPolicy(mode = t.contacts, restrictedSources = t.contactSources),
             telephony = existing.telephony.copy(mode = t.telephony),
+            isolation = existing.isolation.copy(emptyProfile = t.isolation),
+            // The clients chosen for this app stay; only the mode comes from the template.
+            vpnVisibility = existing.vpnVisibility.copy(mode = t.vpn),
             auditEnabled = t.auditEnabled,
         )
     }
@@ -106,6 +126,7 @@ object Templates {
         contacts = t.contacts.allowed(),
         contactSources = t.contactSources.filter { ContactSources.byId(it) != null }.toSet(),
         telephony = t.telephony.allowed(),
+        vpn = t.vpn.allowed(),
         builtIn = false,
     ).let { if (t.builtIn && BUILT_IN.any { b -> b.id == t.id }) it.copy(builtIn = true) else it }
 

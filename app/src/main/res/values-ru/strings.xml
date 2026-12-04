@@ -344,4 +344,11 @@
     <string name="feat_contacts">Контакты, журнал вызовов и календарь</string>
     <string name="feat_telephony">Телефон и SIM</string>
     <string name="feat_crash_guard">Защита от цикла падений</string>
+    <string name="tpl_strict">Строгий</string>
+    <string name="tpl_personal">Защита личных данных</string>
+    <string name="tpl_antitrack">Против отслеживания</string>
+    <string name="tpl_clipboard">Защита буфера</string>
+    <string name="tpl_audit">Только журнал</string>
+    <string name="tpl_isolated">Изолированный профиль</string>
+    <string name="tpl_novpn">Скрыть VPN</string>
 </resources>

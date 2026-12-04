@@ -8,6 +8,7 @@ import io.github.imkamaran.appguard.policy.Category
 import io.github.imkamaran.appguard.policy.Feature
 import io.github.imkamaran.appguard.policy.Mode
 import io.github.imkamaran.appguard.policy.Outcome
+import io.github.imkamaran.appguard.policy.PolicyTemplate
 
 /** Resource-backed names for the enums shown in the UI; the policy module stays language-neutral. */
 @Composable
@@ -54,6 +55,19 @@ fun Feature.title(): String = stringResource(
         Feature.CRASH_GUARD -> R.string.feat_crash_guard
     },
 )
+
+/** Built-in presets get a translated name; a user's own template keeps the name they typed. */
+@Composable
+fun PolicyTemplate.displayName(): String = when (id) {
+    "builtin.strict" -> stringResource(R.string.tpl_strict)
+    "builtin.personal" -> stringResource(R.string.tpl_personal)
+    "builtin.antitrack" -> stringResource(R.string.tpl_antitrack)
+    "builtin.clipboard" -> stringResource(R.string.tpl_clipboard)
+    "builtin.audit" -> stringResource(R.string.tpl_audit)
+    "builtin.isolated" -> stringResource(R.string.tpl_isolated)
+    "builtin.novpn" -> stringResource(R.string.tpl_novpn)
+    else -> name
+}
 
 @Composable
 fun Mode.label(): String = stringResource(

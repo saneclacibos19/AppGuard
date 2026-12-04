@@ -399,7 +399,7 @@ fun PolicyEditorScreen(packageName: String, onBack: () -> Unit) {
                                 scope.launch { snackbar.showSnackbar("Applied \"${t.name}\"") }
                             }.padding(vertical = 10.dp),
                         ) {
-                            Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(t.displayName(), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
