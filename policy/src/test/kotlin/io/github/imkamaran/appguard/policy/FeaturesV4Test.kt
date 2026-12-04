@@ -51,6 +51,14 @@ class TemplatesTest {
     }
 
     @Test
+    fun builtInPresetsAreExposedWithUniqueNames() {
+        val ids = Templates.all(emptyList()).map { it.id }
+        assertTrue(ids.containsAll(listOf("builtin.strict", "builtin.personal", "builtin.antitrack", "builtin.clipboard", "builtin.audit", "builtin.isolated", "builtin.novpn")))
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(ids.size, Templates.all(emptyList()).map { it.name }.toSet().size)
+    }
+
+    @Test
     fun isolatedPresetTurnsOnTheEmptyProfileAndVpnRestriction() {
         val isolated = Templates.byId(emptyList(), "builtin.isolated")!!
         val p = Templates.apply(isolated, existing)
