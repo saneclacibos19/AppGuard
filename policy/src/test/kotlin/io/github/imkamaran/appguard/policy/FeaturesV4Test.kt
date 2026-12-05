@@ -61,6 +61,30 @@ class TemplatesTest {
     }
 
     @Test
+    fun aSecondTemplateReplacesTheFirstOne() {
+        val first = Templates.fromPolicy("u1", "First", full)
+        val second = Templates.fromPolicy(
+            "u2", "Second",
+            AppPolicy(
+                packageName = "com.example.app",
+                clipboard = ClipboardPolicy(Mode.RESTRICT),
+                vpnVisibility = VpnVisibilityPolicy(Mode.RESTRICT, listOf(VpnBlockedClient("org.fptn.vpn", "FPTN VPN"))),
+            ),
+        )
+        val once = Templates.apply(first, AppPolicy("com.example.other"))
+        val twice = Templates.apply(second, once)
+        // Nothing of the first template survives: the second one replaces the policy outright.
+        assertEquals(
+            Templates.apply(second, AppPolicy("com.example.other")).copy(identifiers = twice.identifiers),
+            twice,
+        )
+        assertEquals(Mode.DEFAULT, twice.location.mode)
+        assertEquals(listOf("org.fptn.vpn"), twice.vpnVisibility.clients.map { it.packageName })
+        assertEquals(DeviceProfiles.DEFAULT_ID, twice.identifiers.deviceProfile)
+        assertTrue(twice.identifiers.customDeviceProfile == null)
+    }
+
+    @Test
     fun everyApplyGetsAFreshValidSeed() {
         val t = Templates.fromPolicy("u1", "Copy", full)
         val once = Templates.apply(t, full)

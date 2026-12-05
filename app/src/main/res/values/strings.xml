@@ -48,9 +48,11 @@
     <string name="apps_deselect_all">Deselect all</string>
     <string name="apps_select_all">Select all</string>
     <string name="apps_selected_count">%1$d selected</string>
-    <string name="apps_enable">Enable</string>
-    <string name="apps_disable">Disable</string>
-    <string name="apps_template">Template…</string>
+    <string name="apps_template">Apply template</string>
+    <string name="apps_reset">Reset settings</string>
+    <string name="apps_reset_title">Reset settings?</string>
+    <string name="apps_reset_body">The policy is switched off and every setting of the selected apps (%1$d) is cleared.</string>
+    <string name="apps_selection_cancel">Leave selection</string>
     <string name="apps_no_matching">No matching apps</string>
     <string name="apps_no_matching_in">No matching apps in “%1$s”.</string>
     <string name="apps_nothing_to_show">No apps in “%1$s”.</string>

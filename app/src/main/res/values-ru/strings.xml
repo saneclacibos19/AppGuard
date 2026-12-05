@@ -41,9 +41,11 @@
     <string name="apps_deselect_all">Снять выделение</string>
     <string name="apps_select_all">Выбрать все</string>
     <string name="apps_selected_count">Выбрано: %1$d</string>
-    <string name="apps_enable">Включить</string>
-    <string name="apps_disable">Выключить</string>
-    <string name="apps_template">Шаблон…</string>
+    <string name="apps_template">Применить шаблон</string>
+    <string name="apps_reset">Сбросить настройки</string>
+    <string name="apps_reset_title">Сбросить настройки?</string>
+    <string name="apps_reset_body">Политика выключится, а все настройки выбранных приложений (%1$d) будут очищены.</string>
+    <string name="apps_selection_cancel">Выйти из выбора</string>
     <string name="apps_no_matching">Нет подходящих приложений</string>
     <string name="apps_no_matching_in">Нет подходящих приложений в категории «%1$s».</string>
     <string name="apps_nothing_to_show">В категории «%1$s» пусто.</string>

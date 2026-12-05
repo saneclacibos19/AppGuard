@@ -114,17 +114,10 @@ class PolicyRepository(context: Context) {
         s.copy(policies = updated)
     }
 
-    fun bulkSetEnabled(packages: List<String>, enabled: Boolean) = mutate { s ->
-        val now = System.currentTimeMillis()
-        val updated = s.policies.toMutableMap()
-        packages.filter { PolicySchema.isValidPackageName(it) && !ProtectedPackages.isProtected(it) }.forEach { pkg ->
-            val current = updated[pkg]
-            if (current != null || enabled) {
-                val next = (current ?: newPolicy(pkg)).copy(enabled = enabled, updatedAt = now)
-                updated[pkg] = stampStartupChange(current, next, now)
-            }
-        }
-        s.copy(policies = updated)
+    /** Drops the policy and every setting of [packages], leaving them unprotected. */
+    fun bulkReset(packages: List<String>) = mutate { s ->
+        val targets = packages.filter { PolicySchema.isValidPackageName(it) && !ProtectedPackages.isProtected(it) }.toSet()
+        if (targets.isEmpty()) s else s.copy(policies = s.policies - targets)
     }
 
     private fun stampStartupChange(old: AppPolicy?, next: AppPolicy, now: Long) =

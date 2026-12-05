@@ -7,15 +7,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -42,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.imkamaran.appguard.apps.InstalledApp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.imkamaran.appguard.policy.PolicySummary
 import io.github.imkamaran.appguard.policy.RestartAdvisor
@@ -74,6 +79,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
     var selecting by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var showTemplatePicker by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -118,7 +124,10 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
 
         if (selecting) {
             val shownPkgs = shown.map { it.packageName }.toSet()
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selecting = false; selected = emptySet() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.apps_selection_cancel))
+                }
                 TextButton(onClick = {
                     selected = if (selected.containsAll(shownPkgs)) emptySet() else shownPkgs
                 }) { Text(stringResource(if (selected.containsAll(shownPkgs)) R.string.apps_deselect_all else R.string.apps_select_all)) }
@@ -126,21 +135,21 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                 Text(stringResource(R.string.apps_selected_count, selected.size), style = MaterialTheme.typography.labelMedium)
             }
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    onClick = { app.policies.bulkSetEnabled(selected.toList(), true); selecting = false; selected = emptySet() },
-                    enabled = selected.isNotEmpty(),
-                ) { Text(stringResource(R.string.apps_enable)) }
-                OutlinedButton(
-                    onClick = { app.policies.bulkSetEnabled(selected.toList(), false); selecting = false; selected = emptySet() },
-                    enabled = selected.isNotEmpty(),
-                ) { Text(stringResource(R.string.apps_disable)) }
-                OutlinedButton(
                     onClick = { showTemplatePicker = true },
                     enabled = selected.isNotEmpty(),
-                ) { Text(stringResource(R.string.apps_template)) }
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                ) { Text(stringResource(R.string.apps_template), textAlign = TextAlign.Center) }
+                OutlinedButton(
+                    onClick = { confirmReset = true },
+                    enabled = selected.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                ) { Text(stringResource(R.string.apps_reset), textAlign = TextAlign.Center) }
             }
         }
 
@@ -172,20 +181,31 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                         }
                     },
                     leadingContent = {
-                        if (selecting) Checkbox(checked = isSelected, onCheckedChange = null)
-                        else AppIcon(a.packageName)
-                    },
-                    trailingContent = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (needsRestart) StatusPill(stringResource(R.string.apps_restart), Tone.WARN)
-                            when {
-                                a.protectedReason != null -> StatusPill(stringResource(R.string.apps_protected), Tone.NEUTRAL)
-                                p == null || active.isNotEmpty() -> Unit
-                                p.enabled && config.global.masterEnabled -> StatusPill(stringResource(R.string.apps_audit_only), Tone.NEUTRAL)
-                                p.enabled -> StatusPill(stringResource(R.string.apps_paused), Tone.WARN)
-                                else -> StatusPill(stringResource(R.string.apps_policy_off), Tone.NEUTRAL)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (selecting) {
+                                Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = { on ->
+                                        selected = if (on) selected + a.packageName else selected - a.packageName
+                                    },
+                                    modifier = Modifier.requiredSize(20.dp),
+                                )
+                                Spacer(Modifier.width(10.dp))
                             }
+                            AppIcon(a.packageName)
                         }
+                    },
+                    // One pill at most: two of them squeeze the name out of the row.
+                    trailingContent = {
+                        val status = when {
+                            needsRestart -> R.string.apps_restart to Tone.WARN
+                            a.protectedReason != null -> R.string.apps_protected to Tone.NEUTRAL
+                            p == null || active.isNotEmpty() -> null
+                            p.enabled && config.global.masterEnabled -> R.string.apps_audit_only to Tone.NEUTRAL
+                            p.enabled -> R.string.apps_paused to Tone.WARN
+                            else -> R.string.apps_policy_off to Tone.NEUTRAL
+                        }
+                        if (status != null) StatusPill(stringResource(status.first), status.second)
                     },
                     modifier = Modifier.combinedClickable(
                         onClick = {
@@ -203,6 +223,21 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                 )
             }
         }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.apps_reset_title)) },
+            text = { Text(stringResource(R.string.apps_reset_body, selected.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    app.policies.bulkReset(selected.toList())
+                    confirmReset = false; selecting = false; selected = emptySet()
+                }) { Text(stringResource(R.string.apps_reset)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
     }
 
     if (showTemplatePicker) {

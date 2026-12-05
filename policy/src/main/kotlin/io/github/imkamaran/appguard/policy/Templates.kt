@@ -139,8 +139,10 @@ object Templates {
                 mode = t.location,
                 latitude = t.latitude ?: existing.location.latitude,
                 longitude = t.longitude ?: existing.location.longitude,
-                accuracyMeters = t.accuracyMeters ?: existing.location.accuracyMeters,
-                altitudeMeters = t.altitudeMeters ?: existing.location.altitudeMeters,
+                // A template that carries a fix carries its accuracy and altitude as well, even
+                // when the user left them empty: "unset" is a value here, not a missing field.
+                accuracyMeters = if (t.latitude != null) t.accuracyMeters else existing.location.accuracyMeters,
+                altitudeMeters = if (t.latitude != null) t.altitudeMeters else existing.location.altitudeMeters,
                 systemDenial = t.locationSystemDenial ?: existing.location.systemDenial,
             ),
             clipboard = existing.clipboard.copy(mode = t.clipboard),
