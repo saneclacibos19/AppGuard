@@ -1,0 +1,17 @@
+# AppGuard v0.6.1
+
+## Fixed
+- **Templates are full copies again.** Saving a template captured only the category modes, so applying it silently dropped the chosen VPN and proxy clients, the Android ID and device-model choices (including an edited profile), the simulated coordinates, the carrier profile, the permission-revocation switches and the media denial. Everything the editor can set is stored now; a built-in preset still only states what it means to change and leaves the rest as the app had it.
+- **A new identity on every apply.** The identity seed is never part of a template, so every app the template is applied to — and every re-apply — gets a different synthetic Android ID, and the network name and DRM identity derived from it change with it.
+- **The app list stays where you left it.** Opening a policy and coming back used to reset the scroll position, the active filter and the selection; each tab keeps them now.
+- **Bulk selection starts with a long press.** Holding a row picks that app and switches the list into selection mode, instead of only the Select chip above.
+
+## Verified on a device
+- Nothing A001, Android 16 (API 36), Vector.
+- A template saved from one policy reproduced that policy field by field on another app (22 fields compared), with a fresh seed; applying the same template again rotated the seed once more while the clients and every other setting stayed.
+- Two apps received the profile in one bulk apply, each with its own seed, and the loopback REJECT rules for the template's client ports appeared for both UIDs.
+- The app list came back with an identical filter and scroll offset after a policy was opened and closed.
+
+## Still needs testing
+- What a hooked process actually reads: the stored configuration, the editor and the kernel rules were checked, not the value a target app receives.
+- Templates saved by 0.60 hold only the modes they were created with. Re-save them from the source app to pick up the new fields; user templates cannot be deleted from the interface yet.

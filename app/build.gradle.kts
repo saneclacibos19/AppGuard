@@ -22,8 +22,8 @@ android {
         // Audit sender identity exists only from Android 14 (see AuditReceiver).
         minSdk = 34
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.60"
+        versionCode = 7
+        versionName = "0.6.1"
     }
 
     signingConfigs {

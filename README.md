@@ -63,7 +63,7 @@ Project layout:
 
 | Module | Contents |
 |---|---|
-| `:policy` (JVM) | Policy models, resolution, validation, schema/codec, synthetic identifiers, location validation, sensor groups, carrier profiles, templates, backup codec, audit model, redaction, CSV/JSON export, feature registry. 75 unit tests. |
+| `:policy` (JVM) | Policy models, resolution, validation, schema/codec, synthetic identifiers, location validation, sensor groups, carrier profiles, templates, backup codec, audit model, redaction, CSV/JSON export, feature registry. 158 unit tests. |
 | `:app` | `hook/` LSPosed runtime · `config/` config bridge · `audit/` audit service · `apps/` app enumeration · `ui/` Compose screens |
 | `:testapp` | Probe app (flavors `target` and `control`) that calls every intercepted API and logs `AGProbe:` lines |
 | `tools/verify` | Scripts used for on-device verification |
