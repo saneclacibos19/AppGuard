@@ -263,6 +263,24 @@ fun SettingsScreen(modifier: Modifier) {
                 }
             }
             item {
+                SectionCard(stringResource(R.string.set_scope), icon = AppIcons.Shield, subtitle = stringResource(R.string.set_scope_sub)) {
+                    // The manager can only read a module's scope from its manifest, so the list is
+                    // written through its CLI: exactly the apps whose policy is on.
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val r = withContext(Dispatchers.IO) { app.policies.syncScope() }
+                            snackbar.showSnackbar(
+                                when {
+                                    r == null -> context.getString(R.string.set_scope_missing)
+                                    r.isFailure -> context.getString(R.string.set_scope_failed)
+                                    else -> context.getString(R.string.set_scope_ok, r.getOrDefault(0))
+                                },
+                            )
+                        }
+                    }) { Text(stringResource(R.string.set_scope_sync)) }
+                }
+            }
+            item {
                 SectionCard(stringResource(R.string.set_diagnostics), icon = Icons.Filled.Info) {
                     KeyValue(stringResource(R.string.set_hook_runtime), if (ModuleStatus.isActive) stringResource(R.string.set_hook_active, ModuleStatus.hookApiVersion) else stringResource(R.string.set_hook_inactive))
                     KeyValue(stringResource(R.string.set_shared_config), stringResource(if (publish.remoteAvailable) R.string.set_available else R.string.set_unavailable))

@@ -4,9 +4,6 @@
     <string name="xposed_description">Per-app control of location, device identifier, clipboard and sensor API behavior, with a local audit log.</string>
 
     <!-- Recommended scope shown by LSPosed; users add the apps they configure. -->
-    <string-array name="xposed_scope" translatable="false">
-        <item>io.github.imkamaran.agprobe</item>
-    </string-array>
 
     <!-- UI text -->
     <string name="tab_home">Home</string>
@@ -56,6 +53,9 @@
     <string name="apps_no_matching">No matching apps</string>
     <string name="apps_no_matching_in">No matching apps in “%1$s”.</string>
     <string name="apps_nothing_to_show">No apps in “%1$s”.</string>
+    <string name="apps_restarted">Restarted %1$d apps</string>
+    <string name="apps_restart_failed">Could not restart the apps</string>
+    <string name="apps_restart_all">Restart apps that need it</string>
     <string name="apps_restart">Restart needed</string>
     <string name="apps_protected">System component</string>
     <string name="apps_audit_only">Audit only</string>
@@ -212,6 +212,12 @@
     <string name="set_denials_sub">AppGuard records permissions before revoking them so they can be restored even after a policy is deleted.</string>
     <string name="set_denials_none">No permissions have been revoked.</string>
     <string name="set_denials_failed">Could not restore permissions: %1$s</string>
+    <string name="set_scope">Injection scope</string>
+    <string name="set_scope_sub">The module is injected only into the apps whose policy is on, so the scope keeps up with the policies instead of being picked by hand.</string>
+    <string name="set_scope_sync">Sync scope</string>
+    <string name="set_scope_ok">%1$d apps in scope</string>
+    <string name="set_scope_missing">The framework CLI (vector-cli) was not found; the scope cannot be changed from here.</string>
+    <string name="set_scope_failed">The scope was not changed.</string>
     <string name="set_diagnostics">Compatibility diagnostics</string>
     <string name="set_hook_runtime">Hook runtime</string>
     <string name="set_hook_active">active, Xposed API %1$d</string>

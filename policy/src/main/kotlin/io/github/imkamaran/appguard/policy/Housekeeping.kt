@@ -96,12 +96,13 @@ object RestartAdvisor {
             (o.deviceProfile != n.deviceProfile || o.customDeviceProfile != n.customDeviceProfile))
     }
 
-    /** [lastStartReportAt]: newest hook report from the app's process, or null if none. */
-    fun needsRestart(policy: AppPolicy, lastStartReportAt: Long?): Boolean {
-        if (!policy.enabled) return false
-        if (lastStartReportAt == null) return true
-        return lastStartReportAt < policy.startupChangedAt
-    }
+    /**
+     * [lastStartReportAt]: newest hook report from the app's process, or null if none. An app that
+     * has never run under this policy counts as running an older revision, so it is restarted too;
+     * a completed restart clears [AppPolicy.startupChangedAt], which ends that state.
+     */
+    fun needsRestart(policy: AppPolicy, lastStartReportAt: Long?): Boolean =
+        policy.enabled && (lastStartReportAt ?: 0L) < policy.startupChangedAt
 }
 
 /** Limits access notifications to one per (package, category) per [windowMs]. */

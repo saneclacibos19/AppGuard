@@ -18,13 +18,16 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,17 +35,21 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.imkamaran.appguard.apps.InstalledApp
@@ -52,6 +59,7 @@ import io.github.imkamaran.appguard.policy.PolicySummary
 import io.github.imkamaran.appguard.policy.RestartAdvisor
 import io.github.imkamaran.appguard.policy.Templates
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.imkamaran.appguard.R
 import androidx.compose.ui.res.stringResource
@@ -68,6 +76,7 @@ private enum class AppFilter(@StringRes val labelRes: Int) {
 @Composable
 fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
     val app = appGuard()
+    val context = LocalContext.current
     val config by app.policies.state.collectAsStateWithLifecycle()
     val auditVersion by app.audit.version.collectAsStateWithLifecycle()
     val apps by produceState<List<InstalledApp>?>(null) { value = app.apps.load() }
@@ -80,8 +89,14 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var showTemplatePicker by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val outdated = apps.orEmpty()
+        .filter { a -> config.policies[a.packageName]?.let { RestartAdvisor.needsRestart(it, hookTimes[a.packageName]) } == true }
+        .map { it.packageName }
 
-    Column(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -166,7 +181,7 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
             return
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (outdated.isEmpty()) 0.dp else 88.dp)) {
             items(shown, key = { it.packageName }) { a ->
                 val p = config.policies[a.packageName]
                 val needsRestart = p?.let { RestartAdvisor.needsRestart(it, hookTimes[a.packageName]) } == true
@@ -221,6 +236,27 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                         },
                     ),
                 )
+            }
+        }
+    }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+        // One tap restarts every app whose process still runs the previous revision.
+        if (outdated.isNotEmpty()) {
+            FloatingActionButton(
+                onClick = {
+                    val targets = outdated
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { app.policies.restartOutdated(targets) }
+                        snackbar.showSnackbar(
+                            if (r.isSuccess) context.getString(R.string.apps_restarted, r.getOrDefault(0))
+                            else context.getString(R.string.apps_restart_failed),
+                        )
+                    }
+                },
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.apps_restart_all))
             }
         }
     }

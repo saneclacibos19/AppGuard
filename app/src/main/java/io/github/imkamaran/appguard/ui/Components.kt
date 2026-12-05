@@ -119,7 +119,7 @@ fun CategoryBadges(categories: List<Category>, modifier: Modifier = Modifier) {
         for (c in categories) {
             Icon(
                 AppIcons.forCategory(c),
-                contentDescription = c.label,
+                contentDescription = c.label(),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )

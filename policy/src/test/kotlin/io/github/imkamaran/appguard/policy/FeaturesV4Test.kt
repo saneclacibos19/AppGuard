@@ -344,10 +344,13 @@ class RestartAdvisorTest {
 
     @Test
     fun needsRestartComparesWithLastReport() {
+        // An app that never reported still has to pick the policy up; a completed restart clears
+        // the marker and ends that state.
         assertTrue(RestartAdvisor.needsRestart(base, null))
+        assertFalse(RestartAdvisor.needsRestart(base.copy(startupChangedAt = 0L), null))
         assertTrue(RestartAdvisor.needsRestart(base, 999L))
         assertFalse(RestartAdvisor.needsRestart(base, 1_000L))
-        assertFalse(RestartAdvisor.needsRestart(base.copy(enabled = false), null))
+        assertFalse(RestartAdvisor.needsRestart(base.copy(enabled = false), 999L))
     }
 }
 

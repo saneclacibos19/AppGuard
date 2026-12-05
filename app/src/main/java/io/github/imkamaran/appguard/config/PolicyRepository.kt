@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.util.AtomicFile
 import android.util.Log
 import io.github.imkamaran.appguard.ModuleStatus
+import io.github.imkamaran.appguard.apps.RootShell
 import io.github.imkamaran.appguard.policy.AppPolicy
 import io.github.imkamaran.appguard.policy.ConfigState
 import io.github.imkamaran.appguard.policy.GlobalSettings
@@ -93,6 +94,9 @@ class PolicyRepository(context: Context) {
     /** Re-publishes the current config, e.g. after the module was activated. */
     fun republish() = io.execute { publish(_state.value) }
 
+    /** Rewrites the framework's injection scope from the current policies; for the settings button. */
+    suspend fun syncScope(): Result<Int>? = ScopeSync.sync(ScopeSync.targets(_state.value), force = true)
+
     fun addTemplate(template: PolicyTemplate) = mutate { s ->
         val sanitized = Templates.sanitize(template)
         val updated = s.templates.filter { it.id != sanitized.id } + sanitized
@@ -112,6 +116,30 @@ class PolicyRepository(context: Context) {
             updated[pkg] = stampStartupChange(existing, next, now)
         }
         s.copy(policies = updated)
+    }
+
+    /**
+     * Stops the running processes of [packages] so they pick up the current revision, and clears
+     * their restart marker. Fails only when nothing at all could be stopped.
+     */
+    suspend fun restartOutdated(packages: List<String>): Result<Int> {
+        var lastError: Throwable? = null
+        val stopped = packages.filter { pkg ->
+            if (!PolicySchema.isValidPackageName(pkg) || ProtectedPackages.isProtected(pkg)) return@filter false
+            val r = RootShell.forceStop(pkg)
+            if (r.isFailure) lastError = r.exceptionOrNull()
+            r.isSuccess
+        }
+        if (stopped.isNotEmpty()) {
+            mutate { s ->
+                s.copy(policies = s.policies.mapValues { (pkg, policy) ->
+                    // Nothing is running with the older revision any more, so the app no longer
+                    // needs a restart: the next start reads what is saved now.
+                    if (pkg in stopped) policy.copy(startupChangedAt = 0L) else policy
+                })
+            }
+        }
+        return if (stopped.isEmpty() && lastError != null) Result.failure(lastError!!) else Result.success(stopped.size)
     }
 
     /** Drops the policy and every setting of [packages], leaving them unprotected. */
@@ -231,6 +259,9 @@ class PolicyRepository(context: Context) {
             _publish.value = PublishStatus(remoteAvailable = false, error = "Module not active: hooked apps cannot read the configuration.")
             return
         }
+        // The framework must inject the module into the apps this revision covers, not into the
+        // list someone ticked by hand earlier.
+        runBlocking { ScopeSync.sync(ScopeSync.targets(state)) }
         val status = runBlocking { channel.publish(state) }
         _publish.value = PublishStatus(
             remoteAvailable = status.perApp,

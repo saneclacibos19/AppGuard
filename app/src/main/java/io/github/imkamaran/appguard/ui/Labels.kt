@@ -12,22 +12,23 @@ import io.github.imkamaran.appguard.policy.PolicyTemplate
 import io.github.imkamaran.appguard.policy.ContactSource
 import io.github.imkamaran.appguard.policy.SensorGroup
 
+/** The string resource behind [Category.label], for code that runs outside a composition. */
+fun Category.labelRes(): Int = when (this) {
+    Category.LOCATION -> R.string.category_location
+    Category.CLIPBOARD -> R.string.category_clipboard
+    Category.IDENTIFIERS -> R.string.category_identifiers
+    Category.SENSORS -> R.string.category_sensors
+    Category.SYSTEM -> R.string.category_system
+    Category.NETWORK -> R.string.category_network
+    Category.CONTACTS -> R.string.category_contacts
+    Category.TELEPHONY -> R.string.category_telephony
+    Category.VPN_VISIBILITY -> R.string.category_vpn
+    Category.ISOLATION -> R.string.category_isolation
+}
+
 /** Resource-backed names for the enums shown in the UI; the policy module stays language-neutral. */
 @Composable
-fun Category.label(): String = stringResource(
-    when (this) {
-        Category.LOCATION -> R.string.category_location
-        Category.CLIPBOARD -> R.string.category_clipboard
-        Category.IDENTIFIERS -> R.string.category_identifiers
-        Category.SENSORS -> R.string.category_sensors
-        Category.SYSTEM -> R.string.category_system
-        Category.NETWORK -> R.string.category_network
-        Category.CONTACTS -> R.string.category_contacts
-        Category.TELEPHONY -> R.string.category_telephony
-        Category.VPN_VISIBILITY -> R.string.category_vpn
-        Category.ISOLATION -> R.string.category_isolation
-    },
-)
+fun Category.label(): String = stringResource(labelRes())
 
 @Composable
 fun AuditAction.label(): String = stringResource(

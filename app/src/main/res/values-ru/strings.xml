@@ -49,6 +49,9 @@
     <string name="apps_no_matching">Нет подходящих приложений</string>
     <string name="apps_no_matching_in">Нет подходящих приложений в категории «%1$s».</string>
     <string name="apps_nothing_to_show">В категории «%1$s» пусто.</string>
+    <string name="apps_restarted">Перезапущено приложений: %1$d</string>
+    <string name="apps_restart_failed">Не удалось перезапустить приложения</string>
+    <string name="apps_restart_all">Перезапустить приложения</string>
     <string name="apps_restart">Нужен перезапуск</string>
     <string name="apps_protected">Системный компонент</string>
     <string name="apps_audit_only">Только журнал</string>
@@ -211,6 +214,12 @@
     <string name="set_denials_sub">AppGuard сохраняет сведения о разрешениях перед отзывом. Их можно восстановить даже после удаления политики.</string>
     <string name="set_denials_none">Отозванных разрешений нет.</string>
     <string name="set_denials_failed">Не удалось восстановить разрешения: %1$s</string>
+    <string name="set_scope">Область внедрения</string>
+    <string name="set_scope_sub">Модуль внедряется только в приложения с включённой политикой, поэтому область совпадает с политиками и отмечать их вручную не нужно.</string>
+    <string name="set_scope_sync">Синхронизировать область</string>
+    <string name="set_scope_ok">В области: %1$d приложений</string>
+    <string name="set_scope_missing">CLI фреймворка (vector-cli) не найден — изменить область отсюда нельзя.</string>
+    <string name="set_scope_failed">Область не изменена.</string>
     <string name="set_diagnostics">Диагностика совместимости</string>
     <string name="set_hook_runtime">Среда хуков</string>
     <string name="set_hook_active">активна, Xposed API %1$d</string>
