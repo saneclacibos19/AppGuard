@@ -172,16 +172,17 @@ class PrivacyCategoriesTest {
     }
 
     @Test
-    fun templatesCarryNewCategoriesButNotCarrier() {
+    fun templatesCarryNewCategoriesAndTheChosenCarrier() {
         val existing = enabled { copy(telephony = TelephonyPolicy(Mode.SIMULATE, "orange_fr")) }
         val strict = Templates.apply(Templates.byId(emptyList(), "builtin.strict")!!, existing)
         assertEquals(Mode.RESTRICT, strict.network.mode)
         assertEquals(Mode.RESTRICT, strict.contacts.mode)
         assertEquals(Mode.RESTRICT, strict.telephony.mode)
-        assertEquals("orange_fr", strict.telephony.carrierProfile)
+        assertEquals("orange_fr", strict.telephony.carrierProfile) // the preset states the mode only
 
         val t = Templates.fromPolicy("u", "x", existing)
-        assertEquals(Mode.DEFAULT, t.telephony) // SIMULATE is not template-able
+        assertEquals(Mode.SIMULATE, t.telephony)
+        assertEquals("orange_fr", t.carrierProfile)
     }
 
     @Test

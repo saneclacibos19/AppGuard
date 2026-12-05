@@ -2,6 +2,8 @@ package io.github.imkamaran.appguard.policy
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.TimeZone
@@ -14,6 +16,64 @@ class TemplatesTest {
         location = LocationPolicy(Mode.SIMULATE, 1.0, 2.0, 5f, 3.0),
         identifiers = IdentifierPolicy(androidId = Mode.SIMULATE, deviceInfo = Mode.SIMULATE, deviceProfile = "pixel_8", seed = seed),
     )
+    private val custom = DeviceProfiles.byId("pixel_7")!!.copy(
+        id = DeviceProfiles.THIS_PHONE_ID, label = "", brand = "custom", model = "My Phone",
+        device = "sample", product = "sample_pro", board = "board-a", hardware = "hardware-a",
+    )
+
+    /** Every setting the editor can change, away from its default. */
+    private val full = AppPolicy(
+        packageName = "com.example.app",
+        enabled = true,
+        location = LocationPolicy(Mode.SIMULATE, 51.5007, -0.1246, 12f, 35.0, systemDenial = true),
+        clipboard = ClipboardPolicy(Mode.RESTRICT),
+        identifiers = IdentifierPolicy(
+            androidId = Mode.SIMULATE,
+            deviceInfo = Mode.SIMULATE,
+            deviceProfile = DeviceProfiles.THIS_PHONE_ID,
+            seed = seed,
+            customDeviceProfile = custom,
+        ),
+        sensors = SensorPolicy(Mode.RESTRICT, setOf("environment", "body")),
+        network = NetworkPolicy(Mode.SIMULATE),
+        contacts = ContactsPolicy(Mode.RESTRICT, setOf("call_log"), systemDenial = true),
+        telephony = TelephonyPolicy(
+            Mode.SIMULATE, "orange_fr", mapOf(1 to SubscriptionCarrier("Orange F", "20801", "fr")),
+        ),
+        auditEnabled = false,
+        vpnVisibility = VpnVisibilityPolicy(
+            Mode.RESTRICT,
+            listOf(VpnBlockedClient("org.amnezia.vpn", "Amnezia", listOf(VpnLoopbackPort("127.0.0.1", 56401)))),
+        ),
+        isolation = IsolationPolicy(emptyProfile = true),
+        mediaSystemDenial = true,
+    )
+
+    @Test
+    fun aTemplateReproducesTheSavedPolicyOneToOne() {
+        val t = Templates.fromPolicy("u1", "Copy", full)
+        val applied = Templates.apply(t, AppPolicy("com.example.other"))
+        // Only the target package and the seed differ.
+        assertEquals(
+            full.copy(packageName = "com.example.other"),
+            applied.copy(identifiers = applied.identifiers.copy(seed = seed)),
+        )
+    }
+
+    @Test
+    fun everyApplyGetsAFreshValidSeed() {
+        val t = Templates.fromPolicy("u1", "Copy", full)
+        val once = Templates.apply(t, full)
+        val twice = Templates.apply(t, once)
+        assertTrue(SyntheticIds.isValidSeed(once.identifiers.seed))
+        assertNotEquals(seed, once.identifiers.seed)
+        assertNotEquals(once.identifiers.seed, twice.identifiers.seed)
+        // A new seed is a new Android ID.
+        assertNotEquals(
+            SyntheticIds.androidId(full.packageName, seed),
+            SyntheticIds.androidId(full.packageName, once.identifiers.seed),
+        )
+    }
 
     @Test
     fun strictTemplateEnablesAndRestricts() {
@@ -27,21 +87,12 @@ class TemplatesTest {
     }
 
     @Test
-    fun applyingKeepsPerAppValues() {
+    fun aPresetKeepsWhatItDoesNotDescribe() {
         val p = Templates.apply(Templates.BUILT_IN.first(), existing)
-        assertEquals(existing.identifiers, p.identifiers)
+        // Identity, coordinates and clients are per app; a preset only states modes.
+        assertEquals(existing.identifiers.copy(seed = p.identifiers.seed), p.identifiers)
         assertEquals(1.0, p.location.latitude, 0.0)
         assertEquals(existing.packageName, p.packageName)
-    }
-
-    @Test
-    fun templatesNeverCarrySimulation() {
-        val t = Templates.fromPolicy("u1", "From app", existing)
-        assertEquals(Mode.DEFAULT, t.location) // SIMULATE is not template-able
-        val forged = Templates.sanitize(PolicyTemplate("x", "  ", clipboard = Mode.SIMULATE, sensorGroups = setOf("motion", "bogus")))
-        assertEquals(Mode.DEFAULT, forged.clipboard)
-        assertEquals(setOf("motion"), forged.sensorGroups)
-        assertEquals("Template", forged.name)
     }
 
     @Test
@@ -97,6 +148,42 @@ class TemplatesTest {
         assertTrue(t.isolation)
         assertEquals(Mode.RESTRICT, t.vpn)
         assertEquals(Mode.DEFAULT, Templates.sanitize(PolicyTemplate("x", "y", vpn = Mode.SIMULATE)).vpn)
+    }
+
+    @Test
+    fun simulationIsPartOfATemplate() {
+        val t = Templates.fromPolicy("u1", "From app", existing)
+        assertEquals(Mode.SIMULATE, t.location)
+        assertEquals(1.0, t.latitude)
+        assertEquals(Mode.SIMULATE, t.androidId)
+        assertEquals("pixel_8", t.deviceProfile)
+        // A category that has no SIMULATE mode is still normalized.
+        val forged = Templates.sanitize(PolicyTemplate("x", "  ", clipboard = Mode.SIMULATE, sensorGroups = setOf("motion", "bogus")))
+        assertEquals(Mode.DEFAULT, forged.clipboard)
+        assertEquals(setOf("motion"), forged.sensorGroups)
+        assertEquals("Template", forged.name)
+    }
+
+    @Test
+    fun aBrokenFixOrProfileIsDropped() {
+        val t = Templates.sanitize(
+            PolicyTemplate(
+                "x", "x",
+                latitude = 91.0, longitude = 0.0, accuracyMeters = 0f,
+                deviceProfile = DeviceProfiles.THIS_PHONE_ID,
+                customDeviceProfile = custom.copy(brand = "a/b"),
+                carrierProfile = "no_such_carrier",
+                vpnClients = listOf(VpnBlockedClient("not a package", "x")),
+            ),
+        )
+        assertNull(t.latitude)
+        assertNull(t.longitude)
+        assertNull(t.accuracyMeters)
+        // "This phone" without a usable copy of it falls back to a built-in profile.
+        assertEquals(DeviceProfiles.DEFAULT_ID, t.deviceProfile)
+        assertNull(t.customDeviceProfile)
+        assertEquals(CarrierProfiles.DEFAULT_ID, t.carrierProfile)
+        assertTrue(t.vpnClients!!.isEmpty())
     }
 }
 
@@ -159,6 +246,30 @@ class BackupCodecTest {
         )
         val r = BackupCodec.import(BackupCodec.export(full, 2L, "0.6.0")) as ImportResult.Ok
         assertEquals(full, r.config)
+    }
+
+    @Test
+    fun roundTripKeepsEveryTemplateField() {
+        val template = PolicyTemplate(
+            "u9", "Everything",
+            location = Mode.SIMULATE, latitude = 51.5007, longitude = -0.1246, accuracyMeters = 12f,
+            altitudeMeters = 35.0, locationSystemDenial = true,
+            clipboard = Mode.RESTRICT,
+            androidId = Mode.SIMULATE, deviceInfo = Mode.SIMULATE,
+            deviceProfile = DeviceProfiles.THIS_PHONE_ID,
+            customDeviceProfile = DeviceProfiles.thisPhone(DeviceProfiles.byId("pixel_7")!!),
+            sensors = Mode.RESTRICT, sensorGroups = setOf("body"),
+            network = Mode.SIMULATE,
+            contacts = Mode.RESTRICT, contactSources = setOf("calendar"), contactsSystemDenial = true,
+            telephony = Mode.SIMULATE, carrierProfile = "orange_fr",
+            subscriptionCarriers = mapOf(2 to SubscriptionCarrier("Orange F", "20801", "fr")),
+            isolation = true, vpn = Mode.RESTRICT,
+            vpnClients = listOf(VpnBlockedClient("org.amnezia.vpn", "Amnezia", listOf(VpnLoopbackPort("127.0.0.1", 56401)))),
+            mediaSystemDenial = true, auditEnabled = false,
+        )
+        val withTemplate = config.copy(templates = listOf(template))
+        val r = BackupCodec.import(BackupCodec.export(withTemplate, 2L, "0.61")) as ImportResult.Ok
+        assertEquals(withTemplate, r.config)
     }
 
     @Test
