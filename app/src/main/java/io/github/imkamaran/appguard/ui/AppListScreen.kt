@@ -1,6 +1,8 @@
 package io.github.imkamaran.appguard.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +59,7 @@ private enum class AppFilter(@StringRes val labelRes: Int) {
     SYSTEM(R.string.apps_filter_system),
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
     val app = appGuard()
@@ -184,10 +187,19 @@ fun AppListScreen(modifier: Modifier, onOpenApp: (String) -> Unit) {
                             }
                         }
                     },
-                    modifier = Modifier.clickable {
-                        if (selecting) selected = if (isSelected) selected - a.packageName else selected + a.packageName
-                        else onOpenApp(a.packageName)
-                    },
+                    modifier = Modifier.combinedClickable(
+                        onClick = {
+                            if (selecting) selected = if (isSelected) selected - a.packageName else selected + a.packageName
+                            else onOpenApp(a.packageName)
+                        },
+                        // A long press starts picking apps on the spot, without the chip above.
+                        onLongClick = {
+                            if (!selecting) {
+                                selecting = true
+                                selected = selected + a.packageName
+                            }
+                        },
+                    ),
                 )
             }
         }

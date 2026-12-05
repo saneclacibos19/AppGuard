@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -78,6 +79,8 @@ private val tabs = listOf(
 fun AppGuardRoot() {
     val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
     val current = stack.last()
+    // Each tab keeps its scroll position, search and filter while an app's policy is open.
+    val tabStates = rememberSaveableStateHolder()
     fun open(s: Screen) {
         if (s is Screen.Policy) stack.add(s) else { stack.clear(); stack.add(s) }
     }
@@ -102,12 +105,22 @@ fun AppGuardRoot() {
         },
     ) { padding ->
         val m = Modifier.padding(padding)
-        when (current) {
-            Screen.Home -> HomeScreen(m, onOpenApp = { open(Screen.Policy(it)) }, onOpenTab = { open(it) })
-            Screen.Apps -> AppListScreen(m, onOpenApp = { open(Screen.Policy(it)) })
-            Screen.Audit -> AuditScreen(m)
-            Screen.Settings -> SettingsScreen(m)
-            is Screen.Policy -> Unit
+        tabStates.SaveableStateProvider(
+            key = when (current) {
+                Screen.Home -> "home"
+                Screen.Apps -> "apps"
+                Screen.Audit -> "audit"
+                Screen.Settings -> "settings"
+                is Screen.Policy -> "policy"
+            },
+        ) {
+            when (current) {
+                Screen.Home -> HomeScreen(m, onOpenApp = { open(Screen.Policy(it)) }, onOpenTab = { open(it) })
+                Screen.Apps -> AppListScreen(m, onOpenApp = { open(Screen.Policy(it)) })
+                Screen.Audit -> AuditScreen(m)
+                Screen.Settings -> SettingsScreen(m)
+                is Screen.Policy -> Unit
+            }
         }
     }
 }
