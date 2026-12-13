@@ -1,141 +1,101 @@
-# AppGuard
+# AppGuard — Experimental Test Fork
 
-An LSPosed/Xposed module that controls, per app, how selected privacy-sensitive Android APIs behave
-inside that app's process, with a local audit log. Target APKs are not modified.
+AppGuard is an experimental LSPosed/Xposed module designed to test per-app control of privacy-sensitive Android APIs without modifying target APKs.
 
-**Status (v0.5.1):** every listed feature is verified on a device runtime. The companion app has
-templates, bulk actions, backup/restore, a 7-day privacy report, access notifications, a Quick
-Settings kill switch, and light/dark/system themes with optional dynamic color.
+## ⚠️ Important Warning
 
-| Feature | State | Details |
-|---|---|---|
-| Android ID (Simulate) | Verified | [Verification](docs/VERIFICATION.md) |
-| Device model/manufacturer (Simulate) | Verified | |
-| Location via `LocationManager` (Restrict / Simulate) | Verified | Play services fused location is **not** covered |
-| Wi-Fi network identity (Restrict / Simulate) | Verified | SSID, BSSID, MAC, local IP, nearby-network scans |
-| Contacts, call log & calendar (Restrict per source) | Verified | Queries return no rows; columns are kept so apps don't crash |
-| Phone & SIM info (Restrict / Simulate carrier) | Verified | Operator name/country, ServiceState and cell MCC/MNC, phone number, carrier id, subscriptions |
-| Audit log (local, filterable, JSON/CSV export) | Verified | |
-| Clipboard reads (Restrict) | Verified | Writes and keyboard paste are never affected |
-| Sensors (Audit only / Restrict by group) | Verified | Motion, compass, environment, activity, body groups |
-| Crash-loop protection | Verified | Suspends a policy after 3 start-up crashes |
+**This is an experimental test fork, not a stable release.**
 
-## Screenshots
+The project is intended for research, development, and testing purposes only. It is not recommended for daily use or installation on primary devices.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="240" alt="Home: protection status, coverage by category and privacy report"><br><sub>Home</sub></td>
-    <td align="center"><img src="docs/screenshots/apps.png" width="240" alt="App list with icons for each protected category"><br><sub>Apps</sub></td>
-    <td align="center"><img src="docs/screenshots/policy.png" width="240" alt="Per-app policy editor header"><br><sub>Policy editor</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/policy_details.png" width="240" alt="Network section in Simulate mode with the synthetic router preview"><br><sub>Network &amp; SIM controls</sub></td>
-    <td align="center"><img src="docs/screenshots/audit.png" width="240" alt="Audit log of simulated and restricted accesses"><br><sub>Audit log</sub></td>
-    <td align="center"><img src="docs/screenshots/about.png" width="240" alt="Settings: feature verification status and About panel"><br><sub>Diagnostics &amp; About</sub></td>
-  </tr>
-</table>
+Known issues and potential risks:
 
-See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before relying on any control, and
-[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for tested environments.
+- Applications may crash unexpectedly or enter crash loops.
+- Banking, payment, and other security-sensitive applications may stop working or fail to launch.
+- Applications with integrity checks, root detection, or anti-tampering mechanisms may behave unexpectedly.
+- Some privacy controls may not work correctly across different Android versions, devices, and Xposed frameworks.
+- System stability and compatibility are not guaranteed.
 
-## How it works
+Even features verified in a specific test environment may behave differently on other devices.
 
-```
- ┌──────────────── AppGuard app (companion) ────────────────┐
- │ UI (Compose M3) → PolicyRepository                         │
- │   files/config.json  (canonical, private, atomic writes)   │
- │   └─publish─► one policy file per target UID under         │
- │               the LSPosed/Vector preference directory      │
- │               (no shared-file fallback)                   │
- │ AuditReceiver ◄── explicit broadcast ────────────────────┐│
- │   (sender UID checked; SQLite, bounded)                   ││
- └────────────────────────────────────────────────────────────┘│
- ┌──────── target app process (in module scope) ─────────┐    │
- │ XposedEntry → RemotePolicySource (XSharedPreferences,  │    │
- │   reads only p:<own package>, re-checks every 2 s)     │    │
- │ → PolicyResolver (pure, from :policy)                  │    │
- │ → IdentifierHooks / LocationHooks (GuardedHook base)   │    │
- │ → AuditClient (non-blocking, coalescing, batched) ─────┼────┘
- └────────────────────────────────────────────────────────┘
-```
+**Use at your own risk.**
 
-Project layout:
+## Project Status
 
-| Module | Contents |
+Current version: **v0.5.1 — Experimental**
+
+This fork is maintained primarily for testing API interception, privacy controls, and compatibility with Android applications.
+
+## Features
+
+| Feature | Status |
 |---|---|
-| `:policy` (JVM) | Policy models, resolution, validation, schema/codec, synthetic identifiers, location validation, sensor groups, carrier profiles, templates, backup codec, audit model, redaction, CSV/JSON export, feature registry. 158 unit tests. |
-| `:app` | `hook/` LSPosed runtime · `config/` config bridge · `audit/` audit service · `apps/` app enumeration · `ui/` Compose screens |
-| `:testapp` | Probe app (flavors `target` and `control`) that calls every intercepted API and logs `AGProbe:` lines |
-| `tools/verify` | Scripts used for on-device verification |
+| Android ID simulation | Experimental |
+| Device model and manufacturer simulation | Experimental |
+| Location restriction and simulation | Experimental |
+| Wi-Fi network identity controls | Experimental |
+| Contacts, call log and calendar restrictions | Experimental |
+| Phone and SIM information controls | Experimental |
+| Clipboard read restrictions | Experimental |
+| Sensor restrictions and auditing | Experimental |
+| Local audit log with JSON/CSV export | Available |
+| Crash-loop protection | Experimental |
 
-Key design rules, enforced in code:
-
-- **Nothing is hooked** in a scoped app unless its own package has an enabled, valid policy when the process starts.
-- A process only ever decodes the record keyed by its own package, and a record whose embedded package name differs is rejected.
-- Every hook is wrapped by `GuardedHook`. Exceptions, missing or corrupt config, or an unsupported schema all **fail open**: the original behavior is kept.
-- Hooks never deliver app callbacks from inside a hook, so app code that calls location APIs from a callback is still intercepted.
-- System and emergency components (`android`, phone, telecom, SystemUI, Settings, Play services, …) can never receive a policy.
-- An audit event says SUCCEEDED only when the hook itself produced the value the app received, or read back the change it made.
+The companion application also includes policy templates, bulk actions, backup and restore, privacy reports, access notifications, a Quick Settings kill switch, and customizable themes.
 
 ## Requirements
 
-- Rooted Android 14+ with Magisk or KernelSU.
-- LSPosed, or a fork such as Vector, with **Xposed API ≥ 93**, because the module uses LSPosed's new `XSharedPreferences`.
+- Rooted Android 14 or newer.
+- Magisk or KernelSU.
+- LSPosed or a compatible fork, such as Vector.
+- Xposed API 93 or newer.
 
-## Install and configure
+## Installation
 
-1. Download the APK from [Releases](https://github.com/imkamaran/AppGuard/releases), or build it (see below).
-2. Install it: `adb install -r AppGuard-<version>.apk`.
-3. In the LSPosed/Vector manager, enable **AppGuard**. Add to its scope **AppGuard itself** (used to detect activation) and each app you want to control.
-   - With Vector's CLI: `su -c '/data/adb/lspd/cli modules enable io.github.imkamaran.appguard'` and `su -c '/data/adb/lspd/cli scope set io.github.imkamaran.appguard io.github.imkamaran.appguard/0 com.example.target/0'`.
-4. Force-stop and open AppGuard. Home should show *Hook runtime loaded* and *Configuration shared*.
-5. Open **Apps**, pick an app and switch on **Apply policy to this app**, then choose modes per category.
-6. Force-stop the target app (the editor has a root button for this) and start it again. Its page should then show *Last start reported …* and per-feature *Hooks installed*.
+1. Download the experimental APK from [Releases](https://github.com/imkamaran/AppGuard/releases).
+2. Install the APK.
+3. Enable AppGuard in your LSPosed/Vector manager.
+4. Select the applications you want to test.
+5. Configure the required policies in AppGuard.
+6. Restart the target applications.
 
-Changes to Allow/Restrict/Simulate, location coordinates, the Android ID, the kill switch and audit settings reach running apps within about 2 seconds. Device-info simulation applies at the next app start.
+Avoid adding banking, payment, authentication, or other critical applications to the module scope.
 
-## Build
+## Known Compatibility Issues
 
-```sh
-# JDK 17+ (Android Studio's bundled JBR 21 works). Set sdk.dir in local.properties.
-./gradlew :policy:test                 # unit tests (JVM)
-./gradlew :app:assembleRelease         # module APK
-./gradlew :testapp:assembleDebug       # probe APKs: target + control flavors
-```
+AppGuard operates inside target application processes. This may conflict with application security mechanisms, integrity verification, and internal API implementations.
 
-Release builds are signed with the key named in a root `keystore.properties`
-(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; never committed). Without that file
-the release APK is unsigned. Use `:app:assembleDebug` for local testing; a debug APK cannot
-update the published APK.
+If an application stops working:
 
-Toolchain: Gradle 9.4.1, AGP 9.2.1 (built-in Kotlin 2.2.10), compileSdk 36, minSdk 34,
-targetSdk 34, Compose BOM 2025.08.00, kotlinx-serialization 1.9.0, Xposed API 82 (compileOnly).
-All versions are pinned in `gradle/libs.versions.toml`.
+- Disable its AppGuard policy.
+- Remove the application from the module scope.
+- Force-stop and restart the application.
+- Disable AppGuard completely and reboot the device if necessary.
 
-## Troubleshooting
+Crash-loop protection is experimental and does not guarantee recovery in every situation.
 
-| Symptom | Cause / fix |
-|---|---|
-| Home: *Hook runtime not detected* | Module not enabled, or AppGuard not in its own scope; force-stop AppGuard after enabling. |
-| Policy page: *No report from this app yet* | App not in module scope, or not restarted since the policy was enabled. |
-| Framework log: `cannot read …policies.xml` | Open AppGuard once while the module is active so it publishes the configuration. |
-| Framework log: `no policy applied …: corrupt policy record / unsupported schema N` | Stored data is invalid or newer than the module; the app runs unmodified. Re-save the policy in AppGuard or update the module. |
-| Framework log: `cannot deliver audit events …` | The scoped app could not broadcast to AppGuard. Open AppGuard once and check Settings → Compatibility diagnostics. |
-| Log: `dropped uid=… events=… own=…` | The receiver rejected a batch: the sending uid does not own the claimed package, or the package has no enabled policy. One line per rejected batch, nothing is written. |
-| An app misbehaves | Switch its policy off, or use the kill switch on Home. As a last resort, disable the module in the manager. |
-| Policy page: *CRASH_GUARD … policy suspended* | The app crashed 3 times right after start with this policy. Change or re-save the policy to try again. |
+## Privacy
 
-Framework logs: Vector `su -c '/data/adb/lspd/cli log cat'`; LSPosed: manager → Logs. Lines start with `AppGuard:`.
+AppGuard does not request network access and does not include accounts or telemetry. Audit records are stored locally on the device.
 
-## Privacy of AppGuard itself
+## Documentation
 
-No network permission, accounts or telemetry. Audit events are stored only in AppGuard's private database, with bounded retention (age and count). Clipboard contents and real identifiers are never logged. Synthetic values and coordinates (rounded to about 1 km) appear in event details only when redaction is turned off.
+- [Limitations](docs/LIMITATIONS.md)
+- [Compatibility](docs/COMPATIBILITY.md)
+- [Verification](docs/VERIFICATION.md)
+
+## Disclaimer
+
+This software is provided for experimental and educational purposes only, without any warranty.
+
+The developer is not responsible for application failures, data loss, device instability, or other consequences resulting from the use of this module.
+
+AppGuard is not intended to bypass banking security mechanisms, application integrity checks, or authentication systems.
 
 ## Author
 
-Built by [@imkamaran](https://github.com/imkamaran) on GitHub.
+[@imkamaran](https://github.com/imkamaran)
 
 ## License
 
-[GPL-3.0](LICENSE). AppGuard is free software: you can redistribute it and/or modify it under the
-terms of the GNU General Public License, version 3 or later.
+[GPL-3.0](LICENSE).
